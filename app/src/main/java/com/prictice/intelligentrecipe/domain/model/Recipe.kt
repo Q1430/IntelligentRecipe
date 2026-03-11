@@ -1,0 +1,17 @@
+package com.prictice.intelligentrecipe.domain.model
+
+import java.util.Date
+
+data class Recipe(
+    val id: String,
+    val title: String,
+    val description: String,
+    val coverImageUrl: String,
+    val difficulty: String,
+    val cookingTime: Int,
+    val category: String,
+    val viewCount: Int,
+    val likeCount: Int,
+    val instructions: List<String>, // 纯净的步骤文本列表
+    val ingredients: List<Ingredient> // 纯净的配料列表
+)

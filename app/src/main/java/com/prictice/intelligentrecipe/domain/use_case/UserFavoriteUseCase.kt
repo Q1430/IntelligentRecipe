@@ -1,0 +1,18 @@
+package com.prictice.intelligentrecipe.domain.use_case
+
+import com.prictice.intelligentrecipe.domain.model.Recipe
+import com.prictice.intelligentrecipe.domain.repository.UserFavoriteRepository
+import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
+
+class GetFavoritesUseCase @Inject constructor(private val repository: UserFavoriteRepository) {
+    suspend operator fun invoke(): Flow<Result<List<Recipe>>> = repository.getFavorites()
+}
+
+class ToggleFavoriteUseCase @Inject constructor(private val repository: UserFavoriteRepository) {
+    suspend operator fun invoke(recipeId: Long): Result<Unit> = repository.toggleFavorite(recipeId)
+}
+
+class CheckIsFavoriteUseCase @Inject constructor(private val repository: UserFavoriteRepository) {
+    suspend operator fun invoke(recipeId: Long): Flow<Result<Boolean>> = repository.checkIsFavorite(recipeId)
+}
