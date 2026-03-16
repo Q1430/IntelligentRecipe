@@ -1,11 +1,17 @@
 package com.prictice.intelligentrecipe.di
 
 import com.prictice.intelligentrecipe.data.repository.AuthRepositoryImpl
+import com.prictice.intelligentrecipe.data.repository.CommentRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.FavoriteRepositoryImpl
+import com.prictice.intelligentrecipe.data.repository.FileRepositoryImpl
+import com.prictice.intelligentrecipe.data.repository.PostRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.RecipeAiAnalysisRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.RecipeRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.UserPantryRepositoryImpl
 import com.prictice.intelligentrecipe.domain.repository.AuthRepository
+import com.prictice.intelligentrecipe.domain.repository.CommentRepository
+import com.prictice.intelligentrecipe.domain.repository.FileRepository
+import com.prictice.intelligentrecipe.domain.repository.PostRepository
 import com.prictice.intelligentrecipe.domain.repository.RecipeAiAnalysisRepository
 import com.prictice.intelligentrecipe.domain.repository.RecipeRepository
 import com.prictice.intelligentrecipe.domain.repository.UserFavoriteRepository
@@ -48,4 +54,22 @@ abstract class  RepositoryModule {
     abstract fun bindAiRepository(
         recipeAiAnalysisRepositoryImpl: RecipeAiAnalysisRepositoryImpl
     ): RecipeAiAnalysisRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCommentRepository(
+        commentRepositoryImpl: CommentRepositoryImpl
+    ): CommentRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFileRepository(
+        fileRepositoryImpl: FileRepositoryImpl
+    ): FileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPostRepository(
+        postRepositoryImpl: PostRepositoryImpl
+    ): PostRepository
 }

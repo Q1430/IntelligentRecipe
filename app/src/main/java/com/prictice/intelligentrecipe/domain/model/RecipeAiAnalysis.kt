@@ -10,4 +10,3 @@ data class RecipeAiAnalysis(
     val suitableFor:String,     // 适宜
     val healthTips: String      // AI 生成的健康建议
 )
-

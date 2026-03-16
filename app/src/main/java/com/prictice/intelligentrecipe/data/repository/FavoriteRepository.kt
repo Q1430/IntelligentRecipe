@@ -29,15 +29,6 @@ class FavoriteRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-//
-//    override suspend fun removeFavorite(recipeId: Long): Result<Unit> {
-//        return try {
-//            apiService.removeFavorite(recipeId)
-//            Result.success(Unit)
-//        } catch (e: Exception) {
-//            Result.failure(e)
-//        }
-//    }
 
     override suspend fun checkIsFavorite(recipeId: Long): Flow<Result<Boolean>> = flow {
         try {

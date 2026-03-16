@@ -7,7 +7,6 @@ import com.prictice.intelligentrecipe.domain.model.UserPantry
 import com.prictice.intelligentrecipe.domain.repository.UserPantryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import retrofit2.http.Path
 import javax.inject.Inject
 
 class UserPantryRepositoryImpl @Inject constructor(
@@ -26,10 +25,11 @@ class UserPantryRepositoryImpl @Inject constructor(
     }
     override suspend fun addToPantry(ingredientId:Long, quantity:String, expiration:String): Result<Unit> {
         return try {
+            val expirationParam = expiration.ifBlank { null }
             apiService.insertPantry(
                 ingredientId = ingredientId,
                 quantity = quantity,
-                expiration = expiration
+                expiration = expirationParam
             )
             Result.success(Unit)
         }catch (e:Exception){

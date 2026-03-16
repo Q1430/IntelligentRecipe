@@ -8,19 +8,31 @@ fun RecipeDto.toDomain():Recipe{
 return Recipe(
     id = this.id.toString(),
     title = this.title,
-    difficulty = this.difficulty ?: "medium",
+    difficulty = this.difficulty ?: "Medium",
     cookingTime = this.cookingTime ?: 0,
     category = this.category ?: "其他",
     viewCount = this.viewCount?:0,
     likeCount = this.likeCount?:0,
     description = this.description?:"",
-    coverImageUrl = this.videoUrl?:"",
-    instructions = this.steps?.map { it.content } ?: emptyList(),
+    coverImageUrl = this.coverImageUrl?.cleanUrl() ?: "",
+    instructions = this.steps?.map { it.content ?: "" } ?: emptyList(),
     ingredients = this.ingredients?.map {
         Ingredient(
-            name = it.name,
-            amount = it.amount?:""
+            name = if (it.name.isNullOrBlank() && !it.amount.isNullOrBlank()) {
+                it.amount
+            } else {
+                it.name ?: "未知食材"
+            },
+            category = "",
+            imageUrl = ""
         )
     }?: emptyList()
     )
+}
+
+private fun String.cleanUrl(): String {
+    return this.trim()
+        .removeSurrounding("`")
+        .removeSurrounding("'")
+        .trim()
 }

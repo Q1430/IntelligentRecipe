@@ -18,7 +18,7 @@ fun PostDto.toDomain():Post {
         likeCount = this.likeCount?:0,
         viewCount = this.viewCount?:0,
         createdAt = formattedTime,
-        relatedRecipeId = this.relatedRecipeId.toString(),
+        relatedRecipeId = this.relatedRecipeId?.toString(),
         isLiked = this.isLiked?:false
     )
 }

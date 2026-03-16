@@ -12,8 +12,12 @@ import com.prictice.intelligentrecipe.data.remote.dto.PostDto
 import com.prictice.intelligentrecipe.data.remote.dto.RecipeAiAnalysisDto
 import com.prictice.intelligentrecipe.data.remote.dto.RecipeDto
 import com.prictice.intelligentrecipe.data.remote.dto.RegisterRequest
+import com.prictice.intelligentrecipe.data.remote.dto.UpdateProfileRequest
+import com.prictice.intelligentrecipe.data.remote.dto.UserProfileDto
 import com.prictice.intelligentrecipe.domain.model.CommentTarget
+import com.prictice.intelligentrecipe.domain.model.Post
 import com.prictice.intelligentrecipe.domain.model.Recipe
+import kotlinx.coroutines.flow.Flow
 import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
@@ -21,6 +25,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -56,15 +61,14 @@ interface ApiService {
      */
         @POST("api/pantry")
         suspend fun insertPantry(
-            @Path("ingredientId") ingredientId:Long,
-            @Path("quantity") quantity:String,
-            @Path("expiration") expiration:String
-        ):Result<Unit>
+            @Query("ingredientId") ingredientId: Long,
+            @Query("quantity") quantity: String,
+            @Query("expiration") expiration: String?
+        )
 
         // 获取我的冰箱食材列表
         @GET("api/pantry")
         suspend fun getMyPantry(): List<PantryDto>
-
 
         // 从冰箱移除食材
         @DELETE("api/pantry/{id}")
@@ -78,7 +82,6 @@ interface ApiService {
      * 评论
      */
     //获取所有评论
-    //TODO("后期决定用枚举还是简单字符串")
         @GET("api/posts/{postId}/comments")
         suspend fun getComments(
         @Path("type") type: String,
@@ -93,7 +96,7 @@ interface ApiService {
             @Path("id") id:Long,
             @Body request:AddCommentRequest
         )
-     //删除评论
+     //删除评论TODO("暂时先不实现")
 
 
     /**
@@ -128,7 +131,23 @@ interface ApiService {
                 @Query("page") page: Int,
                 @Query("size") size: Int
             ):PageResponse<PostDto>
-        //删除TODO("")
+        //删帖
+            @DELETE("api/post/{id}")
+            suspend fun deletePost(@Path("id") id: Long):Result<Unit>
+
+        //帖子点赞
+            @POST("api/likes/post/toggle")
+            suspend fun toggleLike(@Path("postId") postId:Long):Result<Unit>
+        //查看是否已点赞
+            @GET("api/likes/post")
+            suspend fun checkIsLiked(@Path("postId") postId: Long):Boolean
+
+        //搜索帖子
+            @GET("api/posts/searchpost")
+            suspend fun searchPost(@Path("keyword") keyword: String):PageResponse<PostDto>
+        //查看我的所有帖子
+            @GET("api/posts/myposts")
+            suspend fun myPosts():PageResponse<PostDto>
 
     /**
      * 图片上传
@@ -160,4 +179,18 @@ interface ApiService {
         suspend fun recommendByIngredients(
             @Body ingredients:List<Long>
         ):List<RecipeDto>
+
+    /**
+     * 用户信息
+     * 目前只实现简单的用户信息
+      */
+    //获取当前登录的用户信息
+    @GET("api/users/me")
+    suspend fun getMyProfile():UserProfileDto
+
+    //修改个人资料
+    @PUT("api/users/profile")
+    suspend fun updateProfile(
+        @Body updateProfileRequest: UpdateProfileRequest
+    ):Result<Unit>
 }
