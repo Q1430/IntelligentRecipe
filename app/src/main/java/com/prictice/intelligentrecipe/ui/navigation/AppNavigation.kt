@@ -1,0 +1,165 @@
+package com.prictice.intelligentrecipe.ui.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.prictice.intelligentrecipe.ui.detail.RecipeDetailScreen
+import com.prictice.intelligentrecipe.ui.detail.RecipeDetailViewModel
+import com.prictice.intelligentrecipe.ui.home.HomeScreen
+import com.prictice.intelligentrecipe.ui.home.HomeViewModel
+import com.prictice.intelligentrecipe.ui.post.CommunityScreen
+import com.prictice.intelligentrecipe.ui.post.CommunityViewModel
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.prictice.intelligentrecipe.ui.auth.LoginScreen
+import com.prictice.intelligentrecipe.ui.auth.LoginViewModel
+import com.prictice.intelligentrecipe.ui.pantry.PantryScreen
+import com.prictice.intelligentrecipe.ui.pantry.PantryViewModel
+import com.prictice.intelligentrecipe.ui.profile.ProfileScreen
+import com.prictice.intelligentrecipe.ui.profile.ProfileViewModel
+
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+
+    // 监听当前的路由状态
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    // 判断是否需要显示底部导航栏 (只有在四大主页才显示)
+    val showBottomBar = bottomNavScreens.any { it.route == currentRoute }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar(
+                    containerColor = Color.White,
+                    contentColor = Color(0xFFF28E2B) // 你的主题橙色
+                ) {
+                    bottomNavScreens.forEach { screen ->
+                        val isSelected = currentRoute == screen.route
+                        NavigationBarItem(
+                            icon = { Icon(screen.icon!!, contentDescription = screen.title) },
+                            label = { Text(screen.title!!) },
+                            selected = isSelected,
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Color(0xFFF28E2B),
+                                selectedTextColor = Color(0xFFF28E2B),
+                                unselectedIconColor = Color.Gray,
+                                unselectedTextColor = Color.Gray,
+                                indicatorColor = Color(0xFFFFF3E0) // 选中时的胶囊背景色
+                            ),
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    // 弹出到导航图的起始目标，避免回退栈无限增长
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    // 避免点击同一个 Tab 多次时创建多个实例
+                                    launchSingleTop = true
+                                    // 恢复之前的状态
+                                    restoreState = true
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        // 核心路由图
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Login.route, // App 启动先进入登录页
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            // 1. 登录页
+            composable(Screen.Login.route) {
+                val viewModel: LoginViewModel = hiltViewModel()
+                LoginScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value, // 注意：在 Compose 中收集 StateFlow 最好用 collectAsStateWithLifecycle()， // 这里简写
+                    onEvent = viewModel::onEvent,
+                    onNavigateToHome = {
+                        // 登录成功，跳转到首页，并把登录页从栈里清空（按返回键不能回到登录页）
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToRegister = { /* 留给注册页 */ }
+                )
+            }
+
+            // 2. 首页 (发现)
+            composable(Screen.Home.route) {
+                val viewModel: HomeViewModel = hiltViewModel()
+                HomeScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onNavigateToRecipeDetail = { recipeId ->
+                        navController.navigate(Screen.RecipeDetail.createRoute(recipeId.toString()))
+                    }
+                )
+            }
+
+            // 3. 菜谱详情页 (接收 recipeId 参数)
+            composable(
+                route = Screen.RecipeDetail.route,
+                arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+            ) {
+                val viewModel: RecipeDetailViewModel = hiltViewModel()
+                RecipeDetailScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() } // 返回上一页
+                )
+            }
+
+            // 4. 社区广场
+            composable(Screen.Community.route) {
+                val viewModel: CommunityViewModel = hiltViewModel()
+                CommunityScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onNavigateToCreatePost = { /* 跳转发帖页 */ },
+                    onNavigateToComments = { postId -> /* 跳转评论页 */ }
+                )
+            }
+
+            // 5. 冰箱
+            composable(Screen.Pantry.route) {
+                val viewModel: PantryViewModel = hiltViewModel()
+                PantryScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() },
+                    onNavigateToSmartMatch = { /* 跳转匹配结果页 */ },
+                    onNavigateToAddIngredient = { /* 跳转添加食材页 */ }
+                )
+            }
+
+            // 6. 个人中心
+            composable(Screen.Profile.route) {
+                val viewModel: ProfileViewModel = hiltViewModel()
+                ProfileScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onEditClick = { /* 跳转编辑资料页 */ },
+                    onNavigateToRecipeDetail = { recipeId ->
+                        navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
+                    }
+                )
+            }
+        }
+    }
+}

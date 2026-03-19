@@ -7,6 +7,6 @@ fun IngredientDto.toDomain(): Ingredient {
     return Ingredient(
         name = this.name,
         category = this.category,
-        imageUrl = TODO()
+        imageUrl = ""
     )
 }

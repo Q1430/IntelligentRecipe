@@ -3,10 +3,11 @@ package com.prictice.intelligentrecipe.data.mapper
 import com.prictice.intelligentrecipe.data.remote.dto.RecipeDto
 import com.prictice.intelligentrecipe.domain.model.Ingredient
 import com.prictice.intelligentrecipe.domain.model.Recipe
+import com.prictice.intelligentrecipe.domain.model.RecipeIngredient
 
 fun RecipeDto.toDomain():Recipe{
 return Recipe(
-    id = this.id.toString(),
+    id = this.id,
     title = this.title,
     difficulty = this.difficulty ?: "Medium",
     cookingTime = this.cookingTime ?: 0,
@@ -16,15 +17,11 @@ return Recipe(
     description = this.description?:"",
     coverImageUrl = this.coverImageUrl?.cleanUrl() ?: "",
     instructions = this.steps?.map { it.content ?: "" } ?: emptyList(),
-    ingredients = this.ingredients?.map {
-        Ingredient(
-            name = if (it.name.isNullOrBlank() && !it.amount.isNullOrBlank()) {
-                it.amount
-            } else {
-                it.name ?: "未知食材"
-            },
-            category = "",
-            imageUrl = ""
+    ingredients = this.ingredients?.map { ingredient ->
+        RecipeIngredient(
+            name = ingredient.name?:"unKnow",
+            amount = ingredient.amount?:"适量",
+            note = ingredient.note?:"unKnow"
         )
     }?: emptyList()
     )

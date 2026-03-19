@@ -2,7 +2,7 @@ package com.prictice.intelligentrecipe.domain.model
 import java.util.Date
 
 data class Post(
-    val id: String,
+    val id: Long,
     val title: String,
     val content: String,
     val authorName: String,     // UI 直接显示这个名字 (优先昵称，没有就用用户名)

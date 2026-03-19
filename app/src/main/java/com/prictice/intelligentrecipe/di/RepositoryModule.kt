@@ -8,6 +8,7 @@ import com.prictice.intelligentrecipe.data.repository.PostRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.RecipeAiAnalysisRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.RecipeRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.UserPantryRepositoryImpl
+import com.prictice.intelligentrecipe.data.repository.UserProfileRepositoryImpl
 import com.prictice.intelligentrecipe.domain.repository.AuthRepository
 import com.prictice.intelligentrecipe.domain.repository.CommentRepository
 import com.prictice.intelligentrecipe.domain.repository.FileRepository
@@ -16,6 +17,7 @@ import com.prictice.intelligentrecipe.domain.repository.RecipeAiAnalysisReposito
 import com.prictice.intelligentrecipe.domain.repository.RecipeRepository
 import com.prictice.intelligentrecipe.domain.repository.UserFavoriteRepository
 import com.prictice.intelligentrecipe.domain.repository.UserPantryRepository
+import com.prictice.intelligentrecipe.domain.repository.UserProfileRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -72,4 +74,11 @@ abstract class  RepositoryModule {
     abstract fun bindPostRepository(
         postRepositoryImpl: PostRepositoryImpl
     ): PostRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUserProfileRepository(
+        userProfileRepositoryImpl: UserProfileRepositoryImpl
+    ): UserProfileRepository
+
 }
