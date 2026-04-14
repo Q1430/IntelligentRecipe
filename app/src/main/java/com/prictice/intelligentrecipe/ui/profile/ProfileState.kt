@@ -17,5 +17,6 @@ data class ProfileState(
 
     val myPosts: List<Post> = emptyList(),
     val myFavorites: List<Recipe> = emptyList(),
+    val myLikes:List<Post> = emptyList(),
     val error: String? = null
 )

@@ -7,5 +7,8 @@ data class CommunityState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val tabs: List<String> = listOf("广场", "关注", "最新"),
-    val selectedTab: String = "广场"
+    val selectedTab: String = tabs.first(),
+    val likePostIds:Set<Long> = emptySet(),
+    val searchQuery:String = "",
+    val isSearchMode:Boolean = false
 )

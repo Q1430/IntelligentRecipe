@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -93,10 +94,10 @@ fun HomeScreen(
 
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxWidth()
             ) {
-                items(state.categories){ category ->
-                    val isSelected = category == state.selectedCategory
+                items(state.categories.toList()){ category ->
+                    val isSelected = state.selectedCategory.contains(category)
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
@@ -136,6 +137,7 @@ fun HomeScreen(
                         RecipeCard(
                             recipe = recipe,
                             onClick = { onNavigateToRecipeDetail(recipe.id) },
+                            favoriteIds = state.favoriteRecipeIds,
                             onFavoriteClick = {
                                 onEvent(HomeEvent.ToggleFavorite(recipeId = recipe.id))
                             }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
@@ -39,6 +40,7 @@ import com.prictice.intelligentrecipe.domain.model.Recipe
 fun RecipeCard(
     recipe: Recipe,
     onClick:() ->Unit,
+    favoriteIds:Set<Long>,
     onFavoriteClick:() ->Unit
 ){
     Card(
@@ -74,7 +76,7 @@ fun RecipeCard(
                 ) {
                     Icon(
                         // 假设默认显示白心，之后可根据真实状态绑定
-                        imageVector = Icons.Default.FavoriteBorder,
+                        imageVector = if(favoriteIds.contains(recipe.id)){Icons.Default.Favorite}else{Icons.Default.FavoriteBorder},
                         contentDescription = "收藏",
                         tint = Color.White,
                         modifier = Modifier.size(16.dp)

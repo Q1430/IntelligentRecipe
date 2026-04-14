@@ -4,5 +4,5 @@ import java.io.File
 
 interface FileRepository {
 
-    suspend fun uploadImage(file:File):Result<Unit>
+    suspend fun uploadImage(file:File):Result<String>
 }

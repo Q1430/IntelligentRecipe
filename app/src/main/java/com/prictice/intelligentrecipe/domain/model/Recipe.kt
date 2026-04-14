@@ -12,6 +12,9 @@ data class Recipe(
     val category: String,
     val viewCount: Int,
     val likeCount: Int,
+    val videoUrl: String?,
+    val area: String,
+    val rawInstructions: String,
     val instructions: List<String>, // 纯净的步骤文本列表
     val ingredients: List<RecipeIngredient> // 纯净的配料列表
 )

@@ -13,6 +13,16 @@ data class PostDto(
     val isLiked: Boolean?         // 后端直接告诉我们有没有点赞
 )
 data class CreatePostRequest(
-    val content: String?,
-    val imageUrls: List<String>?//支持多图上传
+    val title: String,
+    val content: String,
+    val relatedRecipeId: Long? = null,
+    val imageUrls: List<String>? = null
+)
+
+// 用于编辑帖子时，仅更新允许修改的字段
+data class UpdatePostRequest(
+    val title: String,
+    val content: String,
+    val relatedRecipeId: Long? = null,
+    val imageUrls: List<String>? = null
 )

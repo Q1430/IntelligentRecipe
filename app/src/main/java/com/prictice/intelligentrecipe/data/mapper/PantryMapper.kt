@@ -8,8 +8,8 @@ fun PantryDto.toDomain():UserPantry{
     val formattedDate = this.expireDate?.substringBefore("T")?:"未设置过期时间"
 
     return UserPantry(
-        id = this.id.toString(),
-        ingredientId = this.ingredientId.toString(),
+        id = this.id,
+        ingredientId = this.ingredientId,
         name = this.ingredientName ?: "未知食材",
         imageUrl = this.ingredientImage ?: "",
         category = this.ingredientCategory ?: "其他",

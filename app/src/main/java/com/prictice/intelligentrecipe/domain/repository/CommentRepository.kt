@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.Flow
 
 interface CommentRepository {
 
-    suspend fun getComments(type:CommentTarget,id:Long,page:Int,size:Int):Flow<Result<List<Comment>>>
-//   TODO("删评论后端还没写")
-//  suspend fun getCommentByUserId(userId:Long):Result<Flow<List<Comment>>>
+    suspend fun getComments(type: CommentTarget, id: Long, page: Int, size: Int): Flow<Result<List<Comment>>>
 
-    suspend fun createComment(type:CommentTarget,id: Long,content:String):Result<Unit>
+    suspend fun createComment(type: CommentTarget, id: Long, content: String): Result<Unit>
 
+    // 删除评论（只能删除自己发布的评论）
+    suspend fun deleteComment(commentId: Long): Result<Unit>
 }

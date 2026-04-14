@@ -12,19 +12,22 @@ return Recipe(
     difficulty = this.difficulty ?: "Medium",
     cookingTime = this.cookingTime ?: 0,
     category = this.category ?: "其他",
-    viewCount = this.viewCount?:0,
-    likeCount = this.likeCount?:0,
-    description = this.description?:"",
+    viewCount = this.viewCount ?: 0,
+    likeCount = this.likeCount ?: 0,
+    description = this.description ?: "",
     coverImageUrl = this.coverImageUrl?.cleanUrl() ?: "",
     instructions = this.steps?.map { it.content ?: "" } ?: emptyList(),
     ingredients = this.ingredients?.map { ingredient ->
         RecipeIngredient(
-            name = ingredient.name?:"unKnow",
-            amount = ingredient.amount?:"适量",
-            note = ingredient.note?:"unKnow"
+            name = ingredient.name ?: "unKnow",
+            amount = ingredient.amount ?: "适量",
+            note = ingredient.note ?: "unKnow"
         )
-    }?: emptyList()
-    )
+    } ?: emptyList(),
+    videoUrl = this.videoUrl,
+    area = this.area?:"未知",
+    rawInstructions = this.instructions?:""
+)
 }
 
 private fun String.cleanUrl(): String {

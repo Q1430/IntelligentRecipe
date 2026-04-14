@@ -16,6 +16,6 @@ interface UserPantryRepository {
     //从冰箱益处食材
     suspend fun removeFromPantry(ingredientId: Long):Result<Unit>
 
-    //根据食材匹配食谱
-    fun getSmartRecommendations():Flow<Result<List<Recipe>>>
+//    //根据食材匹配食谱
+//    fun getSmartRecommendations():Flow<Result<List<Recipe>>>
 }

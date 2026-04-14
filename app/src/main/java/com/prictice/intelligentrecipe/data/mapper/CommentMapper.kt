@@ -17,10 +17,11 @@ fun CommentDto.toDomain():Comment{
     }
     return Comment(
         id = this.id,
-        userId = this.userId?:0,
-        authorAvatar = "",//头像预留
+        userId = this.userId ?: 0,
+        authorAvatar = authorDto?.avatarUrl ?: "",
         content = this.content ?: "",
         createdAt = formattedDate,
-        target = target
+        target = target,
+        authorName   = this.authorDto?.nickname ?: this.authorDto?.username ?: "匿名"
     )
 }

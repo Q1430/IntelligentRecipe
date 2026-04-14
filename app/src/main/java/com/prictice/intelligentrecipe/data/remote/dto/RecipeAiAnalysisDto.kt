@@ -1,8 +1,8 @@
 package com.prictice.intelligentrecipe.data.remote.dto
 
 data class RecipeAiAnalysisDto (
-   val id:String,
-   val recipeId:String,
+   val id:Long,
+   val recipeId:Long,
    val calories:Int?,
    val protein:String?,
    val fat:String?,

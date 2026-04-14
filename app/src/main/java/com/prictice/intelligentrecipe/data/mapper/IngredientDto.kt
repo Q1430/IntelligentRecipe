@@ -5,8 +5,8 @@ import com.prictice.intelligentrecipe.domain.model.Ingredient
 
 fun IngredientDto.toDomain(): Ingredient {
     return Ingredient(
-        name = this.name,
-        category = this.category,
-        imageUrl = ""
+        name = this.name?:"未知失误",
+        category = this.category?:"其他",
+        imageUrl = this.imageUrl?:""
     )
 }

@@ -9,7 +9,7 @@ fun PostDto.toDomain():Post {
 
     val authorName = this.author?.nickname ?:this.author?.username?:"匿名用户"
     return Post(
-        id = this.id.toString(),
+        id = this.id,
         title = this.title?:"无标题",
         content = this.content?:"无内容",
         authorName = authorName,
@@ -18,7 +18,7 @@ fun PostDto.toDomain():Post {
         likeCount = this.likeCount?:0,
         viewCount = this.viewCount?:0,
         createdAt = formattedTime,
-        relatedRecipeId = this.relatedRecipeId?.toString(),
+        relatedRecipeId = this.relatedRecipeId,
         isLiked = this.isLiked?:false
     )
 }

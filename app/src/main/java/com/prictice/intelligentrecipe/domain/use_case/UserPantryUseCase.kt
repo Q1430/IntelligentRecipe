@@ -29,8 +29,3 @@ class RemoveFromPantryUseCase @Inject constructor(private val repository: UserPa
 }
 
 //
-class GetSmartRecommendationsUseCase @Inject constructor(private val repository: UserPantryRepository) {
-    operator fun invoke(): Flow<Result<List<Recipe>>> {
-        return repository.getSmartRecommendations()
-    }
-}

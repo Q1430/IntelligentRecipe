@@ -11,7 +11,7 @@ import javax.inject.Inject
 class FileRepositoryImpl @Inject constructor(
     private val apiService: ApiService
 ) :FileRepository{
-    override suspend fun uploadImage(file: File): Result<Unit> {
+    override suspend fun uploadImage(file: File): Result<String> {
         return try{
             //将File包装成MultipartBody
             val requestFile = file.asRequestBody("image/*".toMediaTypeOrNull())
@@ -23,7 +23,7 @@ class FileRepositoryImpl @Inject constructor(
             //将响应体转换为字符串,http://107.172.155.123:9000/recipe-avatar/02b08a91-9058-4d1c-9119-36dcc51b6a20.jpg
             val cloudUrl = responseBody.string()
 
-            Result.success(Unit)
+            Result.success(cloudUrl)
         }catch (e:Exception){
             Result.failure(e)
         }

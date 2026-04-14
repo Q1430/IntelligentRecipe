@@ -193,10 +193,10 @@ fun RecipeDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    NutritionItem("465", "大卡", "热量", orangeColor)
-                    NutritionItem("37g", "", "蛋白质", orangeColor)
-                    NutritionItem("36g", "", "脂肪", orangeColor)
-                    NutritionItem("12g", "", "碳水", orangeColor)
+                    NutritionItem((state.aiAnalysis?.calories ?: "未知").toString(), "大卡", "热量", orangeColor)
+                    NutritionItem(state.aiAnalysis?.protein?:"未知", "", "蛋白质", orangeColor)
+                    NutritionItem(state.aiAnalysis?.fat?:"未知", "", "脂肪", orangeColor)
+                    NutritionItem(state.aiAnalysis?.carbs?:"未知", "", "碳水", orangeColor)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -220,7 +220,7 @@ fun RecipeDetailScreen(
             modifier = Modifier
                 .fillMaxWidth()
         ) {
-            TODO("食材清单")
+
         }
 
         Spacer(modifier = Modifier.height(16.dp))

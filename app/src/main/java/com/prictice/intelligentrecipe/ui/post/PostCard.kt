@@ -44,7 +44,9 @@ import com.prictice.intelligentrecipe.domain.model.Post
 fun PostCard(
     post: Post,
     onLikeClick: () -> Unit,
-    onCommentClick: () -> Unit
+    onCommentClick: () -> Unit,
+    likeIds:Set<Long>,
+
 ){
     val orangeColor = Color(0xFFF28E2B)
 
@@ -147,7 +149,7 @@ fun PostCard(
                     modifier = Modifier.clickable { onLikeClick() }.padding(4.dp)
                 ) {
                     Icon(
-                        imageVector = if (post.isLiked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                        imageVector = if (likeIds.contains(post.id)) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
                         contentDescription = "点赞",
                         tint = if (post.isLiked) orangeColor else Color.Gray,
                         modifier = Modifier.size(20.dp)
@@ -159,7 +161,6 @@ fun PostCard(
                         color = if (post.isLiked) orangeColor else Color.Gray
                     )
                 }
-
                 // 评论按钮
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

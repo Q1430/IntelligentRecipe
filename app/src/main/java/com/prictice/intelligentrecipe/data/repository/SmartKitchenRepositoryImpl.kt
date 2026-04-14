@@ -20,9 +20,9 @@ class SmartKitchenRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun recommendByIds(ingredients: List<Long>): Flow<Result<List<Recipe>>> =flow{
+    override suspend fun recommendByIds(ingredientIds: List<Long>): Flow<Result<List<Recipe>>> =flow{
         try {
-            val dtos = apiService.recommendByIngredients(ingredients)
+            val dtos = apiService.recommendByIngredients(ingredientIds)
             emit(Result.success(dtos.map { it.toDomain()}))
         }catch (e:Exception){
             emit(Result.failure(e))

@@ -10,27 +10,72 @@ import javax.inject.Inject
 
 class RecipeRepositoryImpl @Inject constructor(
     private val apiService: ApiService
-) :RecipeRepository {
+) : RecipeRepository {
+
+    override fun getRecipes(page: Int, size: Int): Flow<Result<List<Recipe>>> = flow {
+        try {
+            val response = apiService.getRecipes(page, size)
+            emit(Result.success(response.items.map { it.toDomain() }))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
     override fun getRecipeDetailById(id: Long): Flow<Result<Recipe>> = flow {
         try {
             val response = apiService.getRecipeDetail(id)
             emit(Result.success(response.toDomain()))
-        }catch (e:Exception){
+        } catch (e: Exception) {
             emit(Result.failure(e))
         }
     }
 
-    override  fun getRecipes(page: Int, size: Int): Flow<Result<List<Recipe>>> = flow {
+    override fun getAllCategories(): Flow<Result<List<String>>> = flow {
         try {
-            val response = apiService.getRecipes(page, size)
-            val recipes = response.items.map { it.toDomain() }
-            emit(Result.success(recipes))
-        }catch (e:Exception){
+            val categories = apiService.getAllCategories()
+            emit(Result.success(categories))
+        } catch (e: Exception) {
             emit(Result.failure(e))
         }
     }
 
-//    override fun getRecommendedRecipes(): Flow<Result<List<Recipe>>> {
-//        TODO("Not yet implemented")
-//    }
+    override fun getRecipesByCategories(
+        categories: List<String>,
+        page: Int,
+        size: Int
+    ): Flow<Result<List<Recipe>>> = flow {
+        try {
+            val response = apiService.getRecipesByCategories(categories, page, size)
+            emit(Result.success(response.items.map { it.toDomain() }))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
+    override fun searchRecipes(keyword: String, page: Int, size: Int): Flow<Result<List<Recipe>>> = flow {
+        try {
+            val response = apiService.searchRecipes(keyword, page, size)
+            emit(Result.success(response.items.map { it.toDomain() }))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
+    override fun getPopularRecipes(page: Int, size: Int): Flow<Result<List<Recipe>>> = flow {
+        try {
+            val response = apiService.getPopularRecipes(page, size)
+            emit(Result.success(response.items.map { it.toDomain() }))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
+    override fun getRandomRecipes(page: Int, size: Int): Flow<Result<List<Recipe>>> = flow {
+        try {
+            val response = apiService.getRandomRecipes(page, size)
+            emit(Result.success(response.items.map { it.toDomain() }))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
 }

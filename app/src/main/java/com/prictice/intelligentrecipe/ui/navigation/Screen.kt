@@ -21,6 +21,13 @@ sealed class Screen(val route: String, val title: String? = null, val icon: Imag
     object Community : Screen("community", "社区", Icons.Default.People)
     object Pantry : Screen("pantry", "冰箱", Icons.Default.Kitchen)
     object Profile : Screen("profile", "我的", Icons.Default.Person)
+
+    //社区广场
+    object CreatePost : Screen("create_post")
+
+    object Comments : Screen("comments/{postId}") {
+        fun createRoute(postId: String) = "comments/$postId"
+    }
 }
 
 // 提取底部导航栏的列表，方便遍历

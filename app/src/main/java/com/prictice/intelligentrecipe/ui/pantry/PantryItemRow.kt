@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.prictice.intelligentrecipe.domain.model.UserPantry
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -40,9 +41,9 @@ fun PantryItemRow(
 
 
     //过期判断逻辑
-    val currentTime = LocalDateTime.now()
+    val currentDate = LocalDate.now()
     val isExpiringSoon = item.expireDate.contains("过期") ||
-            LocalDateTime.parse(item.expireDate,formatter) < currentTime
+            LocalDate.parse(item.expireDate,formatter) < currentDate
 
     val expireColor = if (isExpiringSoon) Color(0xFFE53935) else Color.Gray
 

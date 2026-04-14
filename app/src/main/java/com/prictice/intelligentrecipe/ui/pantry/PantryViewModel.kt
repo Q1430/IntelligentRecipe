@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.prictice.intelligentrecipe.domain.use_case.AddToPantryUseCase
 import com.prictice.intelligentrecipe.domain.use_case.GetMyPantryUseCase
 import com.prictice.intelligentrecipe.domain.use_case.RemoveFromPantryUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@HiltViewModel
 class PantryViewModel @Inject constructor(
     private val getMyPantryUseCase: GetMyPantryUseCase,
     private val removeFromPantryUseCase: RemoveFromPantryUseCase,
@@ -32,7 +34,7 @@ class PantryViewModel @Inject constructor(
                 _state.update { it.copy(selectedCategory = event.category) }
                 // 本地过滤：如果选择了非"全部"，可以在 UI 层做 list.filter
             }
-            is PantryEvent.DeleteItem ->{deleteItem(event.ingredientId)}
+            is PantryEvent.DeleteItem ->{deleteItem(event.ingredientId.toString())}
             // AddItemClicked 和 SmartMatchClicked 通常交给 UI 层处理页面跳转
             else ->{}
         }

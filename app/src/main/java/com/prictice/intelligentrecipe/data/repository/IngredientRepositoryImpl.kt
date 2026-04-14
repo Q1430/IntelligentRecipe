@@ -10,12 +10,22 @@ import javax.inject.Inject
 
 class IngredientRepositoryImpl @Inject constructor(
     private val apiService: ApiService
-) :IngredientRepository{
+) : IngredientRepository {
+
     override suspend fun searchIngredients(keyword: String?): Flow<Result<List<Ingredient>>> = flow {
         try {
-            val dtos = apiService.searchIngredients(keyword = "")
+            val dtos = apiService.searchIngredients(keyword = keyword)
             emit(Result.success(dtos.map { it.toDomain() }))
-        }catch (e:Exception){
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
+    override suspend fun getAllIngredients(): Flow<Result<List<Ingredient>>> = flow {
+        try {
+            val dtos = apiService.getAllIngredients()
+            emit(Result.success(dtos.map { it.toDomain() }))
+        } catch (e: Exception) {
             emit(Result.failure(e))
         }
     }

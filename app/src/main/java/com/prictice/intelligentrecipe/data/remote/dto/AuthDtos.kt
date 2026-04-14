@@ -14,6 +14,7 @@ data class RegisterRequest(
 )
 
 data class AuthResponse(
-    val token: String,
-    val message: String?
+    val token: String?,    // 成功时才有这个字段
+    val code: Int?,        // 后端报错时返回的自定义状态码
+    val message: String?   // 后端报错时返回的提示信息
 )

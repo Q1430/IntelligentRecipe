@@ -49,16 +49,13 @@ class LoginViewModel @Inject constructor(
             _state.update { it.copy(error = "账号和密码不能为空") }
             return
         }
-
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-
             //调用领域层的 UseCase发起网络请求
             val result = loginUseCase(
                 username = currentUsername,
                 password = currentPassword
             )
-
             result.onSuccess {
                 _state.update { it.copy(isLoading = false, isLoginSuccessful = true) }
             }.onFailure { exception ->
@@ -69,7 +66,6 @@ class LoginViewModel @Inject constructor(
                     )
                 }
             }
-
         }
     }
 }

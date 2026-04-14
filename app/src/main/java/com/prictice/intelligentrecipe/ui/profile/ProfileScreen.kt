@@ -155,7 +155,8 @@ fun ProfileScreen(
                                     PostCard(
                                         post = post,
                                         onLikeClick = { /* 点赞回调 */ },
-                                        onCommentClick = { /* 评论回调 */ }
+                                        onCommentClick = { /* 评论回调 */ },
+                                        likeIds = state.myLikes.map { it.id }.toMutableSet()
                                     )
                                 }
                             }
@@ -169,8 +170,13 @@ fun ProfileScreen(
                                     Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                                         RecipeCard(
                                             recipe = recipe,
+//                                            isFavorite = true, // 在收藏列表里，它默认就是红心
                                             onClick = { onNavigateToRecipeDetail(recipe.id.toString()) },
-                                            onFavoriteClick = { /* 取消收藏回调 */ }
+                                            // 👇 修改这里，把事件发给 ViewModel
+                                            onFavoriteClick = {
+                                                onEvent(ProfileEvent.ToggleFavorite(recipe.id))
+                                            },
+                                            favoriteIds = state.myFavorites.map { it.id }.toSet()
                                         )
                                     }
                                 }

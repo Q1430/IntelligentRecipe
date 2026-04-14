@@ -7,6 +7,7 @@ data class RecipeDto(
     val coverImageUrl: String?,
     val videoUrl: String?,
     val difficulty: String?,
+    val instructions: String?,//烹饪说明文本，目前暂时没用
     val cookingTime: Int?,
     val category: String?,
     val area: String?,

@@ -16,7 +16,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModel {
-    private const val BASE_URL = "http://192.168.141.234:8080"
+    private const val BASE_URL = "http://192.168.105.234:8080"
 
     @Singleton
     @Provides

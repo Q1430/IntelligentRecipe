@@ -7,7 +7,9 @@ import com.prictice.intelligentrecipe.domain.model.UserProfile
 fun UserProfileDto.toDomain():UserProfile{
     return UserProfile(
         username = this.username,
-        nickname = this.nickname,
-        avatarUrl = this.avatarUrl
+        nickname = this.nickname?:this.username,
+        avatarUrl = this.avatarUrl?:"",
+        id = this.id,
+        bio = this.bio?:""
     )
 }

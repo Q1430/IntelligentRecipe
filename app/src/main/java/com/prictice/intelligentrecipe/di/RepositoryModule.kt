@@ -2,19 +2,23 @@ package com.prictice.intelligentrecipe.di
 
 import com.prictice.intelligentrecipe.data.repository.AuthRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.CommentRepositoryImpl
-import com.prictice.intelligentrecipe.data.repository.FavoriteRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.FileRepositoryImpl
+import com.prictice.intelligentrecipe.data.repository.IngredientRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.PostRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.RecipeAiAnalysisRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.RecipeRepositoryImpl
+import com.prictice.intelligentrecipe.data.repository.SmartKitchenRepositoryImpl
+import com.prictice.intelligentrecipe.data.repository.UserFavoriteRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.UserPantryRepositoryImpl
 import com.prictice.intelligentrecipe.data.repository.UserProfileRepositoryImpl
 import com.prictice.intelligentrecipe.domain.repository.AuthRepository
 import com.prictice.intelligentrecipe.domain.repository.CommentRepository
 import com.prictice.intelligentrecipe.domain.repository.FileRepository
+import com.prictice.intelligentrecipe.domain.repository.IngredientRepository
 import com.prictice.intelligentrecipe.domain.repository.PostRepository
 import com.prictice.intelligentrecipe.domain.repository.RecipeAiAnalysisRepository
 import com.prictice.intelligentrecipe.domain.repository.RecipeRepository
+import com.prictice.intelligentrecipe.domain.repository.SmartKitchenRepository
 import com.prictice.intelligentrecipe.domain.repository.UserFavoriteRepository
 import com.prictice.intelligentrecipe.domain.repository.UserPantryRepository
 import com.prictice.intelligentrecipe.domain.repository.UserProfileRepository
@@ -47,8 +51,8 @@ abstract class  RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindFavoriteRepository(
-        favoriteRepositoryImpl: FavoriteRepositoryImpl
+    abstract fun bindUserFavoriteRepository(
+        userFavoriteRepositoryImpl: UserFavoriteRepositoryImpl
     ): UserFavoriteRepository
 
     @Binds
@@ -77,8 +81,19 @@ abstract class  RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindIngredientRepository(
+        ingredientRepositoryImpl: IngredientRepositoryImpl
+    ): IngredientRepository
+
+    @Binds
+    @Singleton
     abstract fun bindUserProfileRepository(
         userProfileRepositoryImpl: UserProfileRepositoryImpl
     ): UserProfileRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindSmartKitchenRepository(
+        smartKitchenRepositoryImpl: SmartKitchenRepositoryImpl
+    ):SmartKitchenRepository
 }

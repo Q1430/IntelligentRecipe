@@ -11,6 +11,6 @@ data class Post(
     val likeCount: Int,
     val viewCount: Int,
     val createdAt: String,      // 格式化后的时间
-    val relatedRecipeId: String?, // 关联的菜谱ID（如果有的话，UI 可以多画一个跳转按钮）
+    val relatedRecipeId: Long?, // 关联的菜谱ID（如果有的话，UI 可以多画一个跳转按钮）
     val isLiked: Boolean        // 当前登录用户是否点赞了这个帖子 (UI 画红心/白心)
 )

@@ -44,14 +44,14 @@ class RecipeDetailViewModel @Inject constructor(
 
 
     private fun loadRecipeDetail(id: Long) {
-
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
 
             try {
+                val aiAnalysisResult = async { getRecipeAiAnalysisUseCase(id) }
                 //使用async并发拉取Recipe和AiAnalyze
                 val recipeResult = async{ getRecipeDetailUseCase(id)}
-                val aiAnalysisResult = async { getRecipeAiAnalysisUseCase(id) }
+
 
                 //收集结果
                 aiAnalysisResult.await().collect{ aiAnalysisRes ->

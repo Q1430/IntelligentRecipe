@@ -46,15 +46,15 @@ class UserPantryRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getSmartRecommendations(): Flow<Result<List<Recipe>>>  = flow{
-        try {
-            // 调用后端的智能匹配算法接口，返回的是普通的 RecipeDto 列表
-            val dtos = apiService.getSmartRecommendations()
-            // 复用之前写好的 toDomain() 扩展函数
-            val recipes = dtos.map { it.toDomain() }
-            emit(Result.success(recipes))
-        } catch (e: Exception) {
-            emit(Result.failure(e))
-        }
-    }
+//    override fun getSmartRecommendations(): Flow<Result<List<Recipe>>>  = flow{
+//        try {
+//            // 调用后端的智能匹配算法接口，返回的是普通的 RecipeDto 列表
+//            val dtos = apiService.recommendByPantry()
+//            // 复用之前写好的 toDomain() 扩展函数
+//            val recipes = dtos.map { it.toDomain() }
+//            emit(Result.success(recipes))
+//        } catch (e: Exception) {
+//            emit(Result.failure(e))
+//        }
+//    }
 }

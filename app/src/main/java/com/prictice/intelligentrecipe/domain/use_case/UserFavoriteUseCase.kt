@@ -10,7 +10,7 @@ class GetFavoritesUseCase @Inject constructor(private val repository: UserFavori
 }
 
 class ToggleFavoriteUseCase @Inject constructor(private val repository: UserFavoriteRepository) {
-    suspend operator fun invoke(recipeId: Long): Result<Unit> = repository.toggleFavorite(recipeId)
+    suspend operator fun invoke(recipeId: Long): Flow<Result<Boolean>> = repository.toggleFavorite(recipeId)
 }
 
 class CheckIsFavoriteUseCase @Inject constructor(private val repository: UserFavoriteRepository) {

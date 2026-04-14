@@ -20,12 +20,15 @@ import com.prictice.intelligentrecipe.ui.home.HomeScreen
 import com.prictice.intelligentrecipe.ui.home.HomeViewModel
 import com.prictice.intelligentrecipe.ui.post.CommunityScreen
 import com.prictice.intelligentrecipe.ui.post.CommunityViewModel
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prictice.intelligentrecipe.ui.auth.LoginScreen
 import com.prictice.intelligentrecipe.ui.auth.LoginViewModel
 import com.prictice.intelligentrecipe.ui.pantry.PantryScreen
 import com.prictice.intelligentrecipe.ui.pantry.PantryViewModel
+import com.prictice.intelligentrecipe.ui.post.comment.CommentScreen
+import com.prictice.intelligentrecipe.ui.post.comment.CommentViewModel
+import com.prictice.intelligentrecipe.ui.post.createpost.CreatePostScreen
+import com.prictice.intelligentrecipe.ui.post.createpost.CreatePostViewModel
 import com.prictice.intelligentrecipe.ui.profile.ProfileScreen
 import com.prictice.intelligentrecipe.ui.profile.ProfileViewModel
 
@@ -131,11 +134,34 @@ fun AppNavigation() {
                 CommunityScreen(
                     state = viewModel.state.collectAsStateWithLifecycle().value,
                     onEvent = viewModel::onEvent,
-                    onNavigateToCreatePost = { /* 跳转发帖页 */ },
-                    onNavigateToComments = { postId -> /* 跳转评论页 */ }
+                    onNavigateToCreatePost = { navController.navigate(Screen.CreatePost.route) },
+                    onNavigateToComments = { postId ->
+                        navController.navigate(Screen.Comments.createRoute(postId))
+                    }
                 )
             }
-
+            // 发帖页
+            composable(Screen.CreatePost.route) {
+                val viewModel: CreatePostViewModel = hiltViewModel()
+                CreatePostScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() },
+                    onPostSuccess = { navController.popBackStack() }
+                )
+            }
+            // 评论页
+            composable(
+                route = Screen.Comments.route,
+                arguments = listOf(navArgument("postId") { type = NavType.StringType })
+            ) {
+                val viewModel: CommentViewModel = hiltViewModel()
+                CommentScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
             // 5. 冰箱
             composable(Screen.Pantry.route) {
                 val viewModel: PantryViewModel = hiltViewModel()

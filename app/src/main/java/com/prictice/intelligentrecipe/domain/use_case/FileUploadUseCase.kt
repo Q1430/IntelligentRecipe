@@ -7,7 +7,7 @@ import javax.inject.Inject
 class FileUploadUseCase @Inject constructor(
     private val repository: FileRepository
 ) {
-    suspend operator fun invoke(file:File):Result<Unit>{
+    suspend operator fun invoke(file:File):Result<String>{
         return repository.uploadImage(file)
     }
 }
