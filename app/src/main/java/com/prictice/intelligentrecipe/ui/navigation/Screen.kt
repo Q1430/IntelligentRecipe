@@ -28,6 +28,10 @@ sealed class Screen(val route: String, val title: String? = null, val icon: Imag
     object Comments : Screen("comments/{postId}") {
         fun createRoute(postId: String) = "comments/$postId"
     }
+
+    object PostDetail : Screen("post_detail/{postId}") {
+        fun createRoute(postId: String) = "post_detail/$postId"
+    }
 }
 
 // 提取底部导航栏的列表，方便遍历

@@ -10,5 +10,7 @@ data class CommunityState(
     val selectedTab: String = tabs.first(),
     val likePostIds:Set<Long> = emptySet(),
     val searchQuery:String = "",
-    val isSearchMode:Boolean = false
+    val isSearchMode:Boolean = false,
+    val sortOptions: List<String> = listOf("默认", "最新", "热度","最后评论"),
+    val selectedSort: String = "默认"
 )

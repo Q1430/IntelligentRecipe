@@ -31,27 +31,22 @@ import javax.inject.Inject
 @HiltViewModel
 class CommunityViewModel @Inject constructor(
     private val getPostsUseCase: GetPostsUseCase,
-    private val createPostUseCase: CreatePostUseCase,
     private val searchPostUseCase: SearchPostUseCase,
-    private val getMyPantryUseCase: GetMyPantryUseCase,
     private val deletePostUseCase: DeletePostUseCase,
     private val toggleLikeUseCase: ToggleLikeUseCase
 ):ViewModel() {
     private val _state = MutableStateFlow(CommunityState())
     val state: StateFlow<CommunityState> = _state.asStateFlow()
 
+
     init {
         setupSearchPipeline()
     }
-
-
 
     fun onEvent(event: CommunityEvent){
         when(event){
             is CommunityEvent.TabSelected ->{
                 _state.update { it.copy(selectedTab = event.tab) }
-                // 实际开发中，切换 Tab 后通常会重新请求对应分类的数据
-                // loadPosts(tab = event.tab)
             }
             is CommunityEvent.RefreshPosts ->{
                 loadPosts()
@@ -73,23 +68,35 @@ class CommunityViewModel @Inject constructor(
             is CommunityEvent.SearchQueryChanged -> {
                 _state.update { it.copy(searchQuery = event.query) }
             }
+            is CommunityEvent.SortSelected -> {
+                // 更新 selectedSort 后，setupSearchPipeline 会自动感知变化并重新请求
+                _state.update { it.copy(selectedSort = event.sort) }
+            }
         }
     }
-    //搜索防抖
+    // UI 排序标签 → 后端 sortBy 参数值
+    private fun String.toApiSortBy() = when (this) {
+        "最新" -> "newest"
+        "热度" -> "most_liked"
+        "最后评论" -> "last_comment"
+        else   -> "most_viewed"   // "默认"
+    }
+
+    //搜索防抖；同时监听 selectedSort，排序切换时自动重新请求
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     private fun setupSearchPipeline() {
-        _state.map { it.isSearchMode to it.searchQuery }
+        _state.map { Triple(it.isSearchMode, it.searchQuery, it.selectedSort) }
             .distinctUntilChanged()
-            .debounce { (isSearchMode, query) ->
+            .debounce { (isSearchMode, query, _) ->
                 // 只有搜索模式下有输入内容时才防抖，其余情况立即响应
                 if (isSearchMode && query.isNotEmpty()) 300L else 0L
             }
-            .flatMapLatest { (isSearchMode,query) ->
+            .flatMapLatest { (isSearchMode, query, sort) ->
                 _state.update { it.copy(isLoading = true, error = null) }
-                if (isSearchMode && query.isNotEmpty()){
+                if (isSearchMode && query.isNotEmpty()) {
                     searchPostUseCase(query)
-                }else{
-                    getPostsUseCase(page = 1,size = 10)
+                } else {
+                    getPostsUseCase(page = 1, size = 10, sortBy = sort.toApiSortBy())
                 }
             }
             .onEach { result ->
@@ -100,9 +107,9 @@ class CommunityViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
-
     }
 
+    //点赞切换
     private fun toggleLike(postId: Long) {
         val currentLikes = _state.value.likePostIds.toMutableSet()
         val isAdding = !currentLikes.contains(postId)
@@ -162,8 +169,8 @@ class CommunityViewModel @Inject constructor(
     private fun loadPosts() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            // 默认拉取第一页数据
-            getPostsUseCase(page = 1, size = 10).collect { result ->
+            val sortBy = _state.value.selectedSort.toApiSortBy()
+            getPostsUseCase(page = 1, size = 10, sortBy = sortBy).collect { result ->
                 result.onSuccess { posts ->
                     _state.update { it.copy(posts = posts, isLoading = false) }
                 }.onFailure { e ->

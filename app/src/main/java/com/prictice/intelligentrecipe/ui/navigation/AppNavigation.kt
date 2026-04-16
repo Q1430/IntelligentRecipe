@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.window.Popup
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -29,6 +30,8 @@ import com.prictice.intelligentrecipe.ui.post.comment.CommentScreen
 import com.prictice.intelligentrecipe.ui.post.comment.CommentViewModel
 import com.prictice.intelligentrecipe.ui.post.createpost.CreatePostScreen
 import com.prictice.intelligentrecipe.ui.post.createpost.CreatePostViewModel
+import com.prictice.intelligentrecipe.ui.post.postdetail.PostDetailScreen
+import com.prictice.intelligentrecipe.ui.post.postdetail.PostDetailViewModel
 import com.prictice.intelligentrecipe.ui.profile.ProfileScreen
 import com.prictice.intelligentrecipe.ui.profile.ProfileViewModel
 
@@ -135,8 +138,8 @@ fun AppNavigation() {
                     state = viewModel.state.collectAsStateWithLifecycle().value,
                     onEvent = viewModel::onEvent,
                     onNavigateToCreatePost = { navController.navigate(Screen.CreatePost.route) },
-                    onNavigateToComments = { postId ->
-                        navController.navigate(Screen.Comments.createRoute(postId))
+                    onNavigateToPostDetail = { postId ->
+                        navController.navigate(Screen.PostDetail.createRoute(postId))
                     }
                 )
             }
@@ -147,10 +150,14 @@ fun AppNavigation() {
                     state = viewModel.state.collectAsStateWithLifecycle().value,
                     onEvent = viewModel::onEvent,
                     onBackClick = { navController.popBackStack() },
-                    onPostSuccess = { navController.popBackStack() }
+                    onPostSuccess = {
+                        navController.navigate(Screen.Community.route) {
+                            popUpTo(Screen.CreatePost.route) { inclusive = true }
+                        }
+                    }
                 )
             }
-            // 评论页
+            // 评论页（保留独立路由，供其他入口使用）
             composable(
                 route = Screen.Comments.route,
                 arguments = listOf(navArgument("postId") { type = NavType.StringType })
@@ -160,6 +167,21 @@ fun AppNavigation() {
                     state = viewModel.state.collectAsStateWithLifecycle().value,
                     onEvent = viewModel::onEvent,
                     onBackClick = { navController.popBackStack() }
+                )
+            }
+            // 帖子详情页
+            composable(
+                route = Screen.PostDetail.route,
+                arguments = listOf(navArgument("postId") { type = NavType.StringType })
+            ) {
+                val viewModel: PostDetailViewModel = hiltViewModel()
+                PostDetailScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() },
+                    onNavigateToRecipeDetail = { recipeId ->
+                        navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
+                    }
                 )
             }
             // 5. 冰箱

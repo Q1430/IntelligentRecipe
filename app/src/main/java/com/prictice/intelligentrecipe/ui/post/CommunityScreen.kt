@@ -6,9 +6,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,7 +38,6 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -60,37 +61,32 @@ fun CommunityScreen(
     state: CommunityState,
     onEvent: (CommunityEvent) -> Unit,
     onNavigateToCreatePost: () -> Unit,
-    onNavigateToComments: (String) -> Unit // 跳转到评论区
-){
+    onNavigateToPostDetail: (String) -> Unit   // 跳转到帖子详情页
+) {
     val orangeColor = Color(0xFFF28E2B)
 
-    //用于控制搜索焦点和软键盘
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    //监听搜错模式，进入搜索时自动弹出键盘
     LaunchedEffect(state.isSearchMode) {
-        if (state.isSearchMode){
+        if (state.isSearchMode) {
             focusRequester.requestFocus()
         }
     }
 
-
     Scaffold(
         topBar = {
-            Column(
-                modifier = Modifier.background(Color.White)
-            ) {
-                // 使用 AnimatedContent 替换原有的静态 TopAppBar
+            Column(modifier = Modifier.background(Color.White)) {
+
+                // 普通/搜索状态切换 TopAppBar
                 AnimatedContent(
                     targetState = state.isSearchMode,
                     transitionSpec = {
                         fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
                     },
                     label = "topBarAnimation"
-                ) {isSearching ->
+                ) { isSearching ->
                     if (isSearching) {
-                        //搜索状态
                         TopAppBar(
                             title = {
                                 TextField(
@@ -101,7 +97,6 @@ fun CommunityScreen(
                                         .focusRequester(focusRequester),
                                     placeholder = { Text("搜索动态", fontSize = 15.sp) },
                                     singleLine = true,
-                                    //让TextField透明化，融入TopAppBar
                                     colors = TextFieldDefaults.colors(
                                         focusedContainerColor = Color.Transparent,
                                         unfocusedContainerColor = Color.Transparent,
@@ -109,18 +104,14 @@ fun CommunityScreen(
                                         unfocusedIndicatorColor = Color.Transparent
                                     ),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions (
-                                        onSearch = {
-                                            keyboardController?.hide()
-                                        }
+                                    keyboardActions = KeyboardActions(
+                                        onSearch = { keyboardController?.hide() }
                                     )
                                 )
                             },
                             navigationIcon = {
                                 IconButton(onClick = {
-                                    //退出搜索模式
                                     onEvent(CommunityEvent.ToggleSearchMode)
-                                    //清空搜索内容
                                     onEvent(CommunityEvent.SearchQueryChanged(""))
                                 }) {
                                     Icon(Icons.Default.ArrowBack, contentDescription = "返回")
@@ -128,23 +119,18 @@ fun CommunityScreen(
                             },
                             actions = {
                                 if (state.searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = {
-                                        //点击x清空输入框内容
-                                        onEvent(CommunityEvent.SearchQueryChanged(""))
-                                    }) {
+                                    IconButton(onClick = { onEvent(CommunityEvent.SearchQueryChanged("")) }) {
                                         Icon(Icons.Default.Clear, contentDescription = "清空")
                                     }
                                 }
                             },
                             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
                         )
-                    }else{
+                    } else {
                         TopAppBar(
-                            title = { Text("社区广场", fontWeight = FontWeight.Bold, fontSize = 18.sp)},
+                            title = { Text("社区广场", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                             actions = {
-                                IconButton(onClick = {
-                                    onEvent(CommunityEvent.ToggleSearchMode)
-                                }) {
+                                IconButton(onClick = { onEvent(CommunityEvent.ToggleSearchMode) }) {
                                     Icon(Icons.Default.Search, contentDescription = "搜索", tint = Color.Black)
                                 }
                                 IconButton(onClick = { /* 消息通知 */ }) {
@@ -155,71 +141,66 @@ fun CommunityScreen(
                         )
                     }
                 }
-
-
-                //选项卡TabRow
-                TabRow(
-                    selectedTabIndex = state.tabs.indexOf(state.selectedTab),
-                    containerColor = Color.White,
-                    contentColor = orangeColor,
-                    indicator = {tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(tabPositions[state.tabs.indexOf(state.selectedTab)]),
-                            color = orangeColor,
-                            height = 3.dp
-                        )
-                    },
-                    divider = { HorizontalDivider(color = Color(0xFFF0F0F0)) }
-                ){
-
-                    state.tabs.forEach { tab ->
-                        Tab(
-                            selected = state.selectedTab == tab,
-                            onClick = { onEvent(CommunityEvent.TabSelected(tab)) },
-                            text = {
-                                Text(
-                                    text = tab,
-                                    fontSize = 15.sp,
-                                    fontWeight = if (state.selectedTab == tab) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (state.selectedTab == tab) orangeColor else Color.Gray
-                                )
-                            }
+                // 排序行
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.White)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "排序规则",
+                        fontSize = 12.sp,
+                        color = Color.Gray,
+                        modifier = Modifier.weight(1f)
+                    )
+                    state.sortOptions.forEach { sort ->
+                        Text(
+                            text = sort,
+                            fontSize = 12.sp,
+                            color = if (state.selectedSort == sort) orangeColor else Color.Gray,
+                            fontWeight = if (state.selectedSort == sort) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier
+                                .clickable { onEvent(CommunityEvent.SortSelected(sort)) }
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
+                HorizontalDivider(color = Color(0xFFF0F0F0))
             }
         },
-        //右下角悬浮按钮
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToCreatePost,
                 containerColor = orangeColor,
                 contentColor = Color.White,
                 shape = CircleShape,
-                modifier = Modifier.padding(bottom = 80.dp) // 防底部导航栏遮挡
+                modifier = Modifier.padding(bottom = 80.dp)
             ) {
                 Icon(Icons.Default.Create, contentDescription = "发动态")
             }
         },
-        containerColor = Color(0xFFF9F9F9) // 极浅的灰色背景，让白色卡片更立体
+        containerColor = Color.White
     ) { paddingValues ->
 
         if (state.isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center){
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = orangeColor)
             }
-        }else{
-            LazyColumn (
+        } else {
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 100.dp)
-            ){
-                items(state.posts, key = {it.id}) { post ->
+                contentPadding = PaddingValues(bottom = 100.dp)
+            ) {
+                items(state.posts, key = { it.id }) { post ->
                     PostCard(
                         post = post,
                         onLikeClick = { onEvent(CommunityEvent.ToggleLike(post.id)) },
-                        onCommentClick = { onNavigateToComments(post.id.toString()) },
+                        onCommentClick = { onNavigateToPostDetail(post.id.toString()) },
+                        onCardClick = { onNavigateToPostDetail(post.id.toString()) },
                         likeIds = state.likePostIds
                     )
                 }

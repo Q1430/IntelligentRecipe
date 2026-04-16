@@ -19,6 +19,7 @@ import com.prictice.intelligentrecipe.data.remote.dto.UpdatePostRequest
 import com.prictice.intelligentrecipe.data.remote.dto.UpdateProfileRequest
 import com.prictice.intelligentrecipe.data.remote.dto.UserProfileDto
 import okhttp3.MultipartBody
+import okhttp3.Response
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -191,11 +192,12 @@ interface ApiService {
     @POST("api/posts/createpost")
     suspend fun createPost(@Body postRequest: CreatePostRequest): Result<Unit>
 
-    // 获取帖子分页列表
+    // 获取帖子分页列表（支持排序）
     @GET("api/posts")
     suspend fun getPosts(
         @Query("page") page: Int,
-        @Query("size") size: Int
+        @Query("size") size: Int,
+        @Query("sortBy") sortBy: String = "most_viewed"
     ): PageResponse<PostDto>
 
     // 更新帖子
@@ -241,7 +243,7 @@ interface ApiService {
 
     @Multipart
     @POST("api/files/upload")
-    suspend fun uploadImage(@Part file: MultipartBody.Part): ResponseBody
+    suspend fun uploadImage(@Part file: MultipartBody.Part):retrofit2.Response<ResponseBody>
 
     // ─────────────────────────────────────────────
     // 用户信息 (UserController)

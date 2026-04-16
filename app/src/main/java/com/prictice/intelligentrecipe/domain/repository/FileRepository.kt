@@ -1,8 +1,8 @@
 package com.prictice.intelligentrecipe.domain.repository
 
-import java.io.File
+import android.net.Uri
 
 interface FileRepository {
 
-    suspend fun uploadImage(file:File):Result<String>
+    suspend fun uploadImage(uri: Uri): Result<String>
 }

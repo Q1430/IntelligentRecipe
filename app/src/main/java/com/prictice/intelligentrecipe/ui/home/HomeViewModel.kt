@@ -53,6 +53,26 @@ class HomeViewModel @Inject constructor(
         setupSearchPipeline()
     }
 
+    fun onEvent(event: HomeEvent) {
+        when (event) {
+            is HomeEvent.CategorySelected -> {
+                if (_state.value.selectedCategory.contains(event.category)){
+                    _state.update { it.copy(selectedCategory = it.selectedCategory - event.category , searchQuery = "") }
+                }else{
+                    _state.update { it.copy(selectedCategory = it.selectedCategory + event.category , searchQuery = "")  }
+                }
+            }
+            is HomeEvent.SearchQueryChanged -> {
+                _state.update { it.copy(searchQuery = event.query, selectedCategory = emptyList()) }
+            }
+            is HomeEvent.RefreshRecipes -> {
+                setupSearchPipeline()
+            }
+            is HomeEvent.ToggleFavorite -> {
+                toggleFavorite(event.recipeId)
+            }
+        }
+    }
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private fun setupSearchPipeline() {
         //监听State中的 searchQuery和selectedCategory
@@ -96,26 +116,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun onEvent(event: HomeEvent) {
-        when (event) {
-            is HomeEvent.CategorySelected -> {
-                if (_state.value.selectedCategory.contains(event.category)){
-                    _state.update { it.copy(selectedCategory = it.selectedCategory - event.category , searchQuery = "") }
-                }else{
-                    _state.update { it.copy(selectedCategory = it.selectedCategory + event.category , searchQuery = "")  }
-                }
-            }
-            is HomeEvent.SearchQueryChanged -> {
-                _state.update { it.copy(searchQuery = event.query, selectedCategory = emptyList()) }
-            }
-            is HomeEvent.RefreshRecipes -> {
-                loadRecipes()
-            }
-            is HomeEvent.ToggleFavorite -> {
-                toggleFavorite(event.recipeId)
-            }
-        }
-    }
+
 
 //    private fun searchRecipesByCategories() {
 //        viewModelScope.launch {

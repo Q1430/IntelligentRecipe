@@ -14,7 +14,7 @@ interface PostRepository {
     ): Result<Unit>
 
     // 获取帖子分页列表
-    suspend fun getPosts(page: Int = 1, size: Int = 10): Flow<Result<List<Post>>>
+    suspend fun getPosts(page: Int = 1, size: Int = 10, sortBy: String = "most_viewed"): Flow<Result<List<Post>>>
 
     // 更新帖子（只能编辑自己的帖子）
     suspend fun updatePost(

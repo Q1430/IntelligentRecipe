@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class GetPostsUseCase @Inject constructor(private val repository: PostRepository) {
-    suspend operator fun invoke(page: Int = 1, size: Int = 10): Flow<Result<List<Post>>> =
-        repository.getPosts(page, size)
+    suspend operator fun invoke(page: Int = 1, size: Int = 10, sortBy: String = "most_viewed"): Flow<Result<List<Post>>> =
+        repository.getPosts(page, size, sortBy)
 }
 
 class CreatePostUseCase @Inject constructor(private val repository: PostRepository) {
@@ -52,4 +52,8 @@ class ToggleLikeUseCase @Inject constructor(private val repository: PostReposito
 
 class CheckPostIsLiked @Inject constructor(private val repository: PostRepository){
     suspend operator fun invoke(postId: Long):Flow<Result<Boolean>> = repository.checkPostIsLiked(postId)
+}
+
+class GetPostByIdUseCase @Inject constructor(private val repository: PostRepository) {
+    suspend operator fun invoke(postId: Long): Flow<Result<Post>> = repository.getPostById(postId)
 }

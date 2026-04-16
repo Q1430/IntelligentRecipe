@@ -35,9 +35,9 @@ class PostRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getPosts(page: Int, size: Int): Flow<Result<List<Post>>> = flow {
+    override suspend fun getPosts(page: Int, size: Int, sortBy: String): Flow<Result<List<Post>>> = flow {
         try {
-            val response = apiService.getPosts(page, size)
+            val response = apiService.getPosts(page, size, sortBy)
             emit(Result.success(response.items.map { it.toDomain() }))
         } catch (e: Exception) {
             emit(Result.failure(e))
