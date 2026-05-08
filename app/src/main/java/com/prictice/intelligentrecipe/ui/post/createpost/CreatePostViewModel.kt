@@ -54,7 +54,7 @@ class CreatePostViewModel @Inject constructor(
             is CreatePostEvent.ImageRemoved -> _state.update {
                 it.copy(selectedImageUris = it.selectedImageUris.filter { uri -> uri != event.uri })
             }
-            //关联食谱
+            //关联食谱  
              is CreatePostEvent.ShowRecipePicker -> {
                 _state.update { it.copy(showRecipePickerDialog = true, recipeSearchQuery = "") }
                 setupSearchPipeline()
@@ -64,7 +64,7 @@ class CreatePostViewModel @Inject constructor(
             }
 
             is CreatePostEvent.RecipeSearchQueryChanged -> {
-                _state.update { it.copy(recipeSearchQuery = it.recipeSearchQuery ) }
+                _state.update { it.copy(recipeSearchQuery = event.query) }
             }
             is CreatePostEvent.RecipeSelected -> {
                 _state.update {

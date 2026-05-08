@@ -18,7 +18,6 @@ class PantryViewModel @Inject constructor(
     private val getMyPantryUseCase: GetMyPantryUseCase,
     private val removeFromPantryUseCase: RemoveFromPantryUseCase,
     private val addToPantryUseCase: AddToPantryUseCase,
-//    private val
 ) :ViewModel(){
 
     private val _state = MutableStateFlow(PantryState())
