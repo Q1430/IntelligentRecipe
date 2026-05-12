@@ -259,7 +259,7 @@ interface ApiService {
 
     // 修改个人资料（昵称、头像、简介）
     @PUT("api/users/profile")
-    suspend fun updateProfile(@Body updateProfileRequest: UpdateProfileRequest): Result<Unit>
+    suspend fun updateProfile(@Body updateProfileRequest: UpdateProfileRequest): String
 
     // 修改密码（需要旧密码验证）
     @PUT("api/users/password")

@@ -1,13 +1,18 @@
 package com.prictice.intelligentrecipe.ui.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.window.Popup
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,6 +31,10 @@ import com.prictice.intelligentrecipe.ui.auth.LoginScreen
 import com.prictice.intelligentrecipe.ui.auth.LoginViewModel
 import com.prictice.intelligentrecipe.ui.pantry.PantryScreen
 import com.prictice.intelligentrecipe.ui.pantry.PantryViewModel
+import com.prictice.intelligentrecipe.ui.pantry.add.AddIngredientScreen
+import com.prictice.intelligentrecipe.ui.pantry.add.AddIngredientViewModel
+import com.prictice.intelligentrecipe.ui.pantry.smart.SmartMatchScreen
+import com.prictice.intelligentrecipe.ui.pantry.smart.SmartMatchViewModel
 import com.prictice.intelligentrecipe.ui.post.comment.CommentScreen
 import com.prictice.intelligentrecipe.ui.post.comment.CommentViewModel
 import com.prictice.intelligentrecipe.ui.post.createpost.CreatePostScreen
@@ -34,6 +43,10 @@ import com.prictice.intelligentrecipe.ui.post.postdetail.PostDetailScreen
 import com.prictice.intelligentrecipe.ui.post.postdetail.PostDetailViewModel
 import com.prictice.intelligentrecipe.ui.profile.ProfileScreen
 import com.prictice.intelligentrecipe.ui.profile.ProfileViewModel
+import com.prictice.intelligentrecipe.ui.profile.edit.EditProfileScreen
+import com.prictice.intelligentrecipe.ui.profile.edit.EditProfileViewModel
+import com.prictice.intelligentrecipe.ui.profile.password.ChangePasswordScreen
+import com.prictice.intelligentrecipe.ui.profile.password.ChangePasswordViewModel
 
 @Composable
 fun AppNavigation() {
@@ -47,6 +60,7 @@ fun AppNavigation() {
     val showBottomBar = bottomNavScreens.any { it.route == currentRoute }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar(
@@ -187,25 +201,107 @@ fun AppNavigation() {
             // 5. 冰箱
             composable(Screen.Pantry.route) {
                 val viewModel: PantryViewModel = hiltViewModel()
+                //从添加食材页返回时，重新拉取冰箱列表
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) viewModel.refresh()
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
                 PantryScreen(
                     state = viewModel.state.collectAsStateWithLifecycle().value,
                     onEvent = viewModel::onEvent,
                     onBackClick = { navController.popBackStack() },
-                    onNavigateToSmartMatch = { /* 跳转匹配结果页 */ },
-                    onNavigateToAddIngredient = { /* 跳转添加食材页 */ }
+                    onNavigateToSmartMatch = { navController.navigate(Screen.SmartMatch.route) },
+                    onNavigateToAddIngredient = { navController.navigate(Screen.AddIngredient.route) }
+                )
+            }
+
+            // 5.1 添加食材
+            composable(Screen.AddIngredient.route) {
+                val viewModel: AddIngredientViewModel = hiltViewModel()
+                AddIngredientScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() },
+                    onAddSuccess = {
+                        //提交成功后回到冰箱页，PantryViewModel 在 onResume/重组时会重新订阅
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            // 5.2 智能匹配
+            composable(Screen.SmartMatch.route) {
+                val viewModel: SmartMatchViewModel = hiltViewModel()
+                SmartMatchScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() },
+                    onNavigateToRecipeDetail = { recipeId ->
+                        navController.navigate(Screen.RecipeDetail.createRoute(recipeId.toString()))
+                    }
                 )
             }
 
             // 6. 个人中心
             composable(Screen.Profile.route) {
                 val viewModel: ProfileViewModel = hiltViewModel()
+                //从编辑资料/修改密码页返回时，自动重新拉取资料 + 当前 Tab 内容
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            viewModel.onEvent(com.prictice.intelligentrecipe.ui.profile.ProfileEvent.RefreshProfile)
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
                 ProfileScreen(
                     state = viewModel.state.collectAsStateWithLifecycle().value,
                     onEvent = viewModel::onEvent,
-                    onEditClick = { /* 跳转编辑资料页 */ },
+                    onEditClick = { navController.navigate(Screen.EditProfile.route) },
+                    onChangePasswordClick = { navController.navigate(Screen.ChangePassword.route) },
+                    onLoggedOut = {
+                        //登出后清空回退栈，回到登录页，按返回键无法回到主流程
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                        }
+                    },
                     onNavigateToRecipeDetail = { recipeId ->
                         navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
+                    },
+                    onNavigateToPostDetail = { postId ->
+                        navController.navigate(Screen.PostDetail.createRoute(postId))
                     }
+                )
+            }
+
+            // 6.1 编辑资料
+            composable(Screen.EditProfile.route) {
+                val viewModel: EditProfileViewModel = hiltViewModel()
+                EditProfileScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() },
+                    onSaveSuccess = {
+                        //保存成功 -> 直接回退；个人中心页 onResume 时会重新拉资料
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            // 6.2 修改密码
+            composable(Screen.ChangePassword.route) {
+                val viewModel: ChangePasswordViewModel = hiltViewModel()
+                ChangePasswordScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onBackClick = { navController.popBackStack() },
+                    onChangeSuccess = { navController.popBackStack() }
                 )
             }
         }

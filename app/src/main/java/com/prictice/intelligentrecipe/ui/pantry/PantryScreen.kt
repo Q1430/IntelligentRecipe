@@ -1,6 +1,8 @@
 package com.prictice.intelligentrecipe.ui.pantry
 
-import android.graphics.drawable.Icon
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,26 +24,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ModifierLocalBeyondBoundsLayout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,8 +69,11 @@ fun PantryScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {/* TODO("搜索")*/}) {
-                        Icon(Icons.Default.Search, contentDescription = "搜索")
+                    IconButton(onClick = { onEvent(PantryEvent.ToggleSearchBar) }) {
+                        Icon(
+                            imageVector = if (state.isSearchBarVisible) Icons.Default.Close else Icons.Default.Search,
+                            contentDescription = "搜索"
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
@@ -94,6 +99,32 @@ fun PantryScreen(
                 .padding(paddingValues)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                //搜索栏（点击 TopAppBar 搜索图标后展开）
+                AnimatedVisibility(
+                    visible = state.isSearchBarVisible,
+                    enter = expandVertically(),
+                    exit = shrinkVertically()
+                ) {
+                    OutlinedTextField(
+                        value = state.searchQuery,
+                        onValueChange = { onEvent(PantryEvent.SearchQueryChanged(it)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .height(48.dp),
+                        placeholder = { Text("搜索冰箱食材…", color = Color.Gray, fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
+                        shape = RoundedCornerShape(24.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedBorderColor = orangeColor,
+                            unfocusedContainerColor = Color(0xFFF5F5F5),
+                            focusedContainerColor = Color(0xFFF5F5F5)
+                        ),
+                        singleLine = true
+                    )
+                }
+
                 //横向分类筛选
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -132,26 +163,35 @@ fun PantryScreen(
                         Text("冰箱空空如也，快去添加食材吧~", color = Color.Gray)
                     }
                 } else {
-                    val filteredItems = if (state.selectedCategory == "全部") {
-                        state.items
-                    } else {
-                        state.items.filter { it.category == state.selectedCategory }
-                    }
-
-                    LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(filteredItems, key = { it.id }) { item ->
-                            PantryItemRow(
-                                item = item,
-                                onDeleteClick = { onEvent(PantryEvent.DeleteItem(item.ingredientId)) }
-                            )
+                    //先按分类过滤，再按搜索关键词过滤
+                    val filteredItems = state.items
+                        .filter { state.selectedCategory == "全部" || it.category == state.selectedCategory }
+                        .filter {
+                            state.searchQuery.isBlank() ||
+                                    it.name.contains(state.searchQuery, ignoreCase = true)
                         }
 
-                        //底部留白，防止被按钮遮挡
-                        item { Spacer(modifier = Modifier.height(100.dp)) }
+                    if (filteredItems.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("没有找到匹配的食材", color = Color.Gray)
+                        }
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(filteredItems, key = { it.id }) { item ->
+                                PantryItemRow(
+                                    item = item,
+                                    //删除使用冰箱记录ID（PantryDto.id），与后端 DELETE /api/pantry/{id} 对齐
+                                    onDeleteClick = { onEvent(PantryEvent.DeleteItem(item.id)) }
+                                )
+                            }
+
+                            //底部留白，防止被按钮遮挡
+                            item { Spacer(modifier = Modifier.height(100.dp)) }
+                        }
                     }
                 }
             }

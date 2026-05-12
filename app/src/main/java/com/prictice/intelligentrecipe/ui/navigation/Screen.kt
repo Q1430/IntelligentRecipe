@@ -32,6 +32,14 @@ sealed class Screen(val route: String, val title: String? = null, val icon: Imag
     object PostDetail : Screen("post_detail/{postId}") {
         fun createRoute(postId: String) = "post_detail/$postId"
     }
+
+    //冰箱子页面
+    object AddIngredient : Screen("add_ingredient")
+    object SmartMatch : Screen("smart_match")
+
+    //个人中心子页面
+    object EditProfile : Screen("edit_profile")        //编辑资料（昵称、头像、签名）
+    object ChangePassword : Screen("change_password")  //修改密码
 }
 
 // 提取底部导航栏的列表，方便遍历

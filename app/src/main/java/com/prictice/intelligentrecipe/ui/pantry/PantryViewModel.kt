@@ -31,25 +31,39 @@ class PantryViewModel @Inject constructor(
         when(event){
             is PantryEvent.CategorySelected ->{
                 _state.update { it.copy(selectedCategory = event.category) }
-                // 本地过滤：如果选择了非"全部"，可以在 UI 层做 list.filter
             }
-            is PantryEvent.DeleteItem ->{deleteItem(event.ingredientId.toString())}
+            is PantryEvent.SearchQueryChanged ->{
+                _state.update { it.copy(searchQuery = event.query) }
+            }
+            is PantryEvent.ToggleSearchBar ->{
+                _state.update {
+                    it.copy(
+                        isSearchBarVisible = !it.isSearchBarVisible,
+                        //收起搜索时清空关键词
+                        searchQuery = if (it.isSearchBarVisible) "" else it.searchQuery
+                    )
+                }
+            }
+            is PantryEvent.DeleteItem ->{ deleteItem(event.id) }
             // AddItemClicked 和 SmartMatchClicked 通常交给 UI 层处理页面跳转
             else ->{}
         }
     }
 
-    private fun deleteItem(ingredientId: String) {
+    //刷新冰箱列表（添加食材成功后从其他页面回来时调用）
+    fun refresh() {
+        loadPantryItems()
+    }
+
+    private fun deleteItem(pantryId: Long) {
         viewModelScope.launch {
-            // 将 String 类型的 ID 转回 Long 传给 UseCase
-            ingredientId.toLongOrNull()?.let { id ->
-                val result = removeFromPantryUseCase(id)
-                if (result.isSuccess) {
-                    // 删除成功后，刷新列表
-                    loadPantryItems()
-                } else {
-                    _state.update { it.copy(error = "删除失败") }
-                }
+            //注意：传入后端的是冰箱记录的主键ID，而不是食材字典ID
+            val result = removeFromPantryUseCase(pantryId)
+            if (result.isSuccess) {
+                //删除成功后，刷新列表
+                loadPantryItems()
+            } else {
+                _state.update { it.copy(error = "删除失败") }
             }
         }
     }

@@ -36,10 +36,10 @@ class UserProfileRepositoryImpl @Inject constructor(
         nickname: String,
         avatarUrl: String,
         bio: String?
-    ): Result<Unit> {
+    ): Result<String> {
         return try {
-            apiService.updateProfile(UpdateProfileRequest(nickname = nickname, avatarUrl = avatarUrl, bio = bio))
-            Result.success(Unit)
+            val message = apiService.updateProfile(UpdateProfileRequest(nickname = nickname, avatarUrl = avatarUrl, bio = bio))
+            Result.success(message)
         } catch (e: Exception) {
             Result.failure(e)
         }

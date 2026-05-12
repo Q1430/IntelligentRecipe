@@ -1,0 +1,296 @@
+package com.prictice.intelligentrecipe.ui.pantry.add
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.prictice.intelligentrecipe.domain.model.Ingredient
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddIngredientScreen(
+    state: AddIngredientState,
+    onEvent: (AddIngredientEvent) -> Unit,
+    onBackClick: () -> Unit,
+    onAddSuccess: () -> Unit
+) {
+    val orangeColor = Color(0xFFF28E2B)
+
+    //提交成功后通知导航层返回
+    LaunchedEffect(state.submitSuccess) {
+        if (state.submitSuccess) onAddSuccess()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("添加食材", fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+            )
+        },
+        containerColor = Color.White
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp)
+        ) {
+            //搜索栏
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = { onEvent(AddIngredientEvent.SearchQueryChanged(it)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                placeholder = { Text("搜索食材名称…", color = Color.Gray, fontSize = 14.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
+                shape = RoundedCornerShape(25.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedBorderColor = orangeColor,
+                    unfocusedContainerColor = Color(0xFFF5F5F5),
+                    focusedContainerColor = Color(0xFFF5F5F5)
+                ),
+                singleLine = true
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            //已选食材卡片：选中后显示数量、过期日期输入
+            if (state.selectedIngredient != null) {
+                SelectedIngredientCard(
+                    ingredient = state.selectedIngredient,
+                    quantity = state.quantity,
+                    expireDate = state.expireDate,
+                    orangeColor = orangeColor,
+                    onQuantityChange = { onEvent(AddIngredientEvent.QuantityChanged(it)) },
+                    onExpireDateChange = { onEvent(AddIngredientEvent.ExpireDateChanged(it)) },
+                    onClear = { onEvent(AddIngredientEvent.ClearSelection) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            //错误提示
+            state.error?.let { msg ->
+                Text(text = msg, color = Color(0xFFE53935), fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp))
+            }
+
+            //食材搜索结果
+            Box(modifier = Modifier.weight(1f)) {
+                if (state.isLoading && state.ingredients.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = orangeColor)
+                    }
+                } else if (state.ingredients.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("没有找到匹配的食材", color = Color.Gray)
+                    }
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(state.ingredients, key = { it.id }) { ingredient ->
+                            IngredientPickerRow(
+                                ingredient = ingredient,
+                                isSelected = state.selectedIngredient?.id == ingredient.id,
+                                orangeColor = orangeColor,
+                                onClick = { onEvent(AddIngredientEvent.IngredientSelected(ingredient)) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            //提交按钮
+            Button(
+                onClick = { onEvent(AddIngredientEvent.Submit) },
+                enabled = !state.isSubmitting && state.selectedIngredient != null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .padding(vertical = 4.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = orangeColor,
+                    disabledContainerColor = orangeColor.copy(alpha = 0.4f)
+                ),
+                shape = RoundedCornerShape(27.dp)
+            ) {
+                if (state.isSubmitting) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("加入冰箱", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun IngredientPickerRow(
+    ingredient: Ingredient,
+    isSelected: Boolean,
+    orangeColor: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isSelected) Color(0xFFFFF3E0) else Color.White)
+            .border(
+                width = 1.dp,
+                color = if (isSelected) orangeColor else Color(0xFFEEEEEE),
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFF5F5F5)),
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = ingredient.imageUrl?.ifEmpty { " " },
+                contentDescription = ingredient.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(28.dp).clip(CircleShape)
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = ingredient.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(text = ingredient.category, fontSize = 12.sp, color = Color.Gray)
+        }
+        if (isSelected) {
+            Text("已选", color = orangeColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun SelectedIngredientCard(
+    ingredient: Ingredient,
+    quantity: String,
+    expireDate: String,
+    orangeColor: Color,
+    onQuantityChange: (String) -> Unit,
+    onExpireDateChange: (String) -> Unit,
+    onClear: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFFFFF3E0))
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = ingredient.imageUrl?.ifEmpty { " " },
+                    contentDescription = ingredient.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(32.dp).clip(CircleShape)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(ingredient.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(ingredient.category, fontSize = 12.sp, color = Color.Gray)
+            }
+            IconButton(onClick = onClear) {
+                Icon(Icons.Default.Close, contentDescription = "取消选择", tint = Color.Gray)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = quantity,
+            onValueChange = onQuantityChange,
+            label = { Text("数量（如 500g、2 个）") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = orangeColor,
+                focusedLabelColor = orangeColor
+            )
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = expireDate,
+            onValueChange = onExpireDateChange,
+            label = { Text("过期日期（可选，格式 yyyy-MM-dd）") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = orangeColor,
+                focusedLabelColor = orangeColor
+            )
+        )
+    }
+}

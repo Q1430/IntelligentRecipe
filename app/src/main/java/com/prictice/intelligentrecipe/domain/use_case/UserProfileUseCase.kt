@@ -27,7 +27,7 @@ class UpdateUserProfileUseCase @Inject constructor(
         nickname: String,
         avatarUrl: String,
         bio: String? = null
-    ): Result<Unit> = userProfileRepository.updateUserProfile(nickname, avatarUrl, bio)
+    ): Result<String> = userProfileRepository.updateUserProfile(nickname, avatarUrl, bio)
 }
 
 // 修改密码

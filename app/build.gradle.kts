@@ -117,6 +117,7 @@ dependencies {
     // 必须：DataStore 所有操作都是挂起函数，依赖协程
     implementation(libs.kotlinx.coroutines.android.v190)
 
+    implementation(libs.converter.scalars)
 
 }
 configurations.all {

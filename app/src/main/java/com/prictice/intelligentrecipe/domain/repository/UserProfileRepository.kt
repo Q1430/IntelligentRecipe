@@ -12,7 +12,7 @@ interface UserProfileRepository {
     suspend fun getUserById(id: Long): Flow<Result<UserProfile>>
 
     // 更新个人资料（昵称、头像、简介）
-    suspend fun updateUserProfile(nickname: String, avatarUrl: String, bio: String?): Result<Unit>
+    suspend fun updateUserProfile(nickname: String, avatarUrl: String, bio: String?): Result<String>
 
     // 修改密码（需要提供旧密码验证）
     suspend fun updatePassword(oldPassword: String, newPassword: String): Result<Unit>

@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.prictice.intelligentrecipe.domain.model.UserPantry
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -39,11 +38,10 @@ fun PantryItemRow(
     //定义与后端字符串完全匹配的解析格式
     val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
-
-    //过期判断逻辑
-    val currentDate = LocalDate.now()
-    val isExpiringSoon = item.expireDate.contains("过期") ||
-            LocalDate.parse(item.expireDate,formatter) < currentDate
+    //过期判断逻辑：mapper 在后端日期为 null 时返回 "未设置过期时间"，
+    //此时直接跳过解析，避免 LocalDate.parse 抛 DateTimeParseException
+    val parsedDate: LocalDate? = runCatching { LocalDate.parse(item.expireDate, formatter) }.getOrNull()
+    val isExpiringSoon = parsedDate != null && parsedDate < LocalDate.now()
 
     val expireColor = if (isExpiringSoon) Color(0xFFE53935) else Color.Gray
 
@@ -82,7 +80,7 @@ fun PantryItemRow(
         // 右侧过期提示与删除按钮
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = item.expireDate,
+                text = if (isExpiringSoon) "已过期 ${item.expireDate}" else item.expireDate,
                 fontSize = 12.sp,
                 color = expireColor,
                 fontWeight = if (isExpiringSoon) FontWeight.Bold else FontWeight.Normal
