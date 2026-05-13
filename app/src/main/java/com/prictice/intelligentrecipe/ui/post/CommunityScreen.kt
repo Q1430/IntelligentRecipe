@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -189,7 +192,25 @@ fun CommunityScreen(
                 CircularProgressIndicator(color = orangeColor)
             }
         } else {
+            val listState = rememberLazyListState()
+
+            // 监听滚动到底部
+            val shouldLoadMore by remember {
+                derivedStateOf {
+                    val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()
+                    val totalItems = listState.layoutInfo.totalItemsCount
+                    lastVisibleItem != null && lastVisibleItem.index >= totalItems - 3
+                }
+            }
+
+            LaunchedEffect(shouldLoadMore) {
+                if (shouldLoadMore && !state.isLoadingMore && state.hasMoreData) {
+                    onEvent(CommunityEvent.LoadMorePosts)
+                }
+            }
+
             LazyColumn(
+     state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
@@ -203,6 +224,20 @@ fun CommunityScreen(
                         onCardClick = { onNavigateToPostDetail(post.id.toString()) },
                         likeIds = state.likePostIds
                     )
+                }
+
+                // 加载更多指示器
+                if (state.isLoadingMore) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = orangeColor)
+                        }
+                    }
                 }
             }
         }

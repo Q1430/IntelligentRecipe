@@ -46,9 +46,10 @@ class CommunityViewModel @Inject constructor(
     fun onEvent(event: CommunityEvent){
         when(event){
             is CommunityEvent.TabSelected ->{
-                _state.update { it.copy(selectedTab = event.tab) }
+                _state.update { it.copy(selectedTab = event.tab, currentPage = 1, hasMoreData = true) }
             }
             is CommunityEvent.RefreshPosts ->{
+                _state.update { it.copy(currentPage = 1, hasMoreData = true) }
                 loadPosts()
             }
             is CommunityEvent.ToggleLike ->{
@@ -60,17 +61,22 @@ class CommunityViewModel @Inject constructor(
                     it.copy(
                         isSearchMode = isSearch,
                         //如果关闭搜索模式，清空搜索词并重新加载默认列表
-                        searchQuery = if (isSearch) it.searchQuery else ""
+                        searchQuery = if (isSearch) it.searchQuery else "",
+                        currentPage = 1,
+                        hasMoreData = true
                     )
                 }
                 if (!isSearch) loadPosts()
             }
             is CommunityEvent.SearchQueryChanged -> {
-                _state.update { it.copy(searchQuery = event.query) }
+                _state.update { it.copy(searchQuery = event.query, currentPage = 1, hasMoreData = true) }
             }
             is CommunityEvent.SortSelected -> {
                 // 更新 selectedSort 后，setupSearchPipeline 会自动感知变化并重新请求
-                _state.update { it.copy(selectedSort = event.sort) }
+                _state.update { it.copy(selectedSort = event.sort, currentPage = 1, hasMoreData = true) }
+            }
+            is CommunityEvent.LoadMorePosts -> {
+                loadMorePosts()
             }
         }
     }
@@ -92,21 +98,73 @@ class CommunityViewModel @Inject constructor(
                 if (isSearchMode && query.isNotEmpty()) 300L else 0L
             }
             .flatMapLatest { (isSearchMode, query, sort) ->
-                _state.update { it.copy(isLoading = true, error = null) }
+                _state.update { it.copy(
+                    isLoading = true,
+                    error = null,
+                    posts = emptyList(),
+                    currentPage = 1,
+                    hasMoreData = true
+                ) }
                 if (isSearchMode && query.isNotEmpty()) {
-                    searchPostUseCase(query)
+                    searchPostUseCase(query, page = 1, size = 10)
                 } else {
                     getPostsUseCase(page = 1, size = 10, sortBy = sort.toApiSortBy())
                 }
             }
             .onEach { result ->
                 result.onSuccess { posts ->
-                    _state.update { it.copy(isLoading = false, posts = posts) }
+                    _state.update { it.copy(
+                        isLoading = false,
+                        posts = posts,
+                        hasMoreData = posts.size >= 10
+                    ) }
                 }.onFailure { e ->
                     _state.update { it.copy(isLoading = false, error = e.message ?: "网络繁忙") }
                 }
             }
             .launchIn(viewModelScope)
+    }
+
+    // 加载更多帖子
+    private fun loadMorePosts() {
+        if (_state.value.isLoadingMore || !_state.value.hasMoreData || _state.value.isLoading) {
+            return
+        }
+
+        viewModelScope.launch {
+            _state.update { it.copy(isLoadingMore = true) }
+
+            val nextPage = _state.value.currentPage + 1
+            val query = _state.value.searchQuery
+            val sort = _state.value.selectedSort
+            val isSearchMode = _state.value.isSearchMode
+
+            val result = if (isSearchMode && query.isNotEmpty()) {
+                searchPostUseCase(query, page = nextPage, size = 10)
+            } else {
+                getPostsUseCase(page = nextPage, size = 10, sortBy = sort.toApiSortBy())
+            }
+
+            result.collect { res ->
+                res.onSuccess { newPosts ->
+                    _state.update {
+                        it.copy(
+                            posts = it.posts + newPosts,
+                            currentPage = nextPage,
+                            isLoadingMore = false,
+                            hasMoreData = newPosts.size >= 10
+                        )
+                    }
+                }.onFailure { e ->
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            error = e.message ?: "加载更多失败"
+                        )
+                    }
+                }
+            }
+        }
     }
 
     //点赞切换

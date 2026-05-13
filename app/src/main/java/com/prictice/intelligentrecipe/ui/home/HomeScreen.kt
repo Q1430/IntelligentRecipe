@@ -14,9 +14,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -127,7 +132,25 @@ fun HomeScreen(
                     Text(text = state.error, color = MaterialTheme.colorScheme.error)
                 }
             } else {
+                val gridState = rememberLazyGridState()
+
+                // 监听滚动到底部
+                val shouldLoadMore by remember {
+                    derivedStateOf {
+                        val lastVisibleItem = gridState.layoutInfo.visibleItemsInfo.lastOrNull()
+                        val totalItems = gridState.layoutInfo.totalItemsCount
+                        lastVisibleItem != null && lastVisibleItem.index >= totalItems - 4 // 提前4个item开始加载
+                    }
+                }
+
+                LaunchedEffect(shouldLoadMore) {
+                    if (shouldLoadMore && !state.isLoadingMore && state.hasMoreData) {
+                        onEvent(HomeEvent.LoadMoreRecipes)
+                    }
+                }
+
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -142,6 +165,20 @@ fun HomeScreen(
                                 onEvent(HomeEvent.ToggleFavorite(recipeId = recipe.id))
                             }
                         )
+                    }
+
+                    // 加载更多指示器
+                    if (state.isLoadingMore) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = Color(0xFFF28E2B))
+                            }
+                        }
                     }
                 }
             }

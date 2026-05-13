@@ -9,5 +9,9 @@ data class HomeState(
     val error: String? = null,
     val searchQuery: String = "",
     val categories: Set<String> = emptySet(),
-    val selectedCategory: List<String> = emptyList()
+    val selectedCategory: List<String> = emptyList(),
+    // 分页相关状态
+    val currentPage: Int = 1,
+    val isLoadingMore: Boolean = false,
+    val hasMoreData: Boolean = true
 )

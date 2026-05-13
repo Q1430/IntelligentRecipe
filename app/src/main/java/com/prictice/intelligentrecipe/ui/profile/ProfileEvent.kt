@@ -30,4 +30,9 @@ sealed class ProfileEvent {
 
     //通用：错误提示已被用户感知，清掉 state.error
     object DismissError : ProfileEvent()
+
+    //加载更多动态
+    object LoadMorePosts : ProfileEvent()
+    //加载更多收藏
+    object LoadMoreFavorites : ProfileEvent()
 }

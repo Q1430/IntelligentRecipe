@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,42 +33,27 @@ import coil.compose.AsyncImage
 import com.prictice.intelligentrecipe.ui.home.RecipeCard
 import com.prictice.intelligentrecipe.ui.post.PostCard
 
-/**
- * 个人中心主页
- *
- * 页面分为四块（自上而下）：
- *  1. 顶部资料区：头像 + 昵称 + 个性签名
- *  2. 统计数据区：获赞 / 关注 / 动态
- *  3. Tab 切换区：我的动态 / 我的收藏
- *  4. 列表内容区：根据 Tab 复用 PostCard / RecipeCard
- *
- * 所有"页面跳转"的入口（编辑资料、修改密码、查看帖子详情等）都通过函数参数回调，
- * 不在这里直接持有 NavController——保持 Composable 与导航解耦，便于单测和 Preview。
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     state: ProfileState,
     onEvent: (ProfileEvent) -> Unit,
-    onEditClick: () -> Unit,                   //跳转到编辑资料页
-    onChangePasswordClick: () -> Unit,         //跳转到修改密码页
-    onLoggedOut: () -> Unit,                   //登出完成后跳转到登录页
-    onNavigateToRecipeDetail: (String) -> Unit, //点击收藏菜谱卡片
-    onNavigateToPostDetail: (String) -> Unit    //点击我的动态卡片
+    onEditClick: () -> Unit,
+    onChangePasswordClick: () -> Unit,
+    onLoggedOut: () -> Unit,
+    onNavigateToRecipeDetail: (String) -> Unit,
+    onNavigateToPostDetail: (String) -> Unit
 ) {
     val orangeColor = Color(0xFFF28E2B)
 
-    //监听一次性事件：登出成功 -> 通知导航层跳走
     LaunchedEffect(state.isLoggedOut) {
         if (state.isLoggedOut) {
             onLoggedOut()
         }
     }
 
-    //顶部右上角"更多"菜单的展开/收起（纯 UI 状态，无需放进 ViewModel）
     var menuExpanded by remember { mutableStateOf(false) }
 
-    //退出登录的二次确认弹窗
     if (state.showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { onEvent(ProfileEvent.DismissLogoutDialog) },
@@ -92,11 +79,9 @@ fun ProfileScreen(
             TopAppBar(
                 title = { Text("个人中心", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                 actions = {
-                    //编辑资料快捷入口
                     IconButton(onClick = onEditClick) {
                         Icon(Icons.Default.Edit, contentDescription = "编辑资料", tint = Color.Black)
                     }
-                    //更多菜单（修改密码 / 退出登录）
                     Box {
                         IconButton(onClick = { menuExpanded = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "更多", tint = Color.Black)
@@ -133,7 +118,6 @@ fun ProfileScreen(
         containerColor = Color.White
     ) { paddingValues ->
 
-        //首次加载且数据尚未到位时，整个页面展示一个 loading 圈
         if (state.isLoading && state.profile == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = orangeColor)
@@ -144,14 +128,12 @@ fun ProfileScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                // === 1. 头部资料区 ===
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    //头像（圆形裁剪；后端返回为空时给一个灰底占位）
                     AsyncImage(
                         model = state.profile?.avatarUrl?.takeIf { it.isNotBlank() },
                         contentDescription = "头像",
@@ -164,7 +146,6 @@ fun ProfileScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    //昵称（后端没设置时回退展示"用户名"）
                     val displayName = state.profile?.let { p ->
                         p.nickname.ifBlank { p.username }
                     } ?: "未登录用户"
@@ -177,7 +158,6 @@ fun ProfileScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    //个性签名（用户没填则展示默认引导文案）
                     val displayBio = state.profile?.bio?.ifBlank { "这位用户很懒，还没有写个性签名~" }
                         ?: "这位用户很懒，还没有写个性签名~"
                     Text(
@@ -189,7 +169,6 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // === 2. 统计数据区 ===
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -204,7 +183,6 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // === 3. Tab 切换区 ===
                 TabRow(
                     selectedTabIndex = state.tabs.indexOf(state.selectedTab),
                     containerColor = Color.White,
@@ -236,13 +214,40 @@ fun ProfileScreen(
                     }
                 }
 
-                // === 4. 列表内容区（根据 Tab 切换） ===
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color(0xFFF9F9F9))
                 ) {
+                    val listState = rememberLazyListState()
+
+                    val shouldLoadMore by remember {
+                        derivedStateOf {
+                            val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()
+                            val totalItems = listState.layoutInfo.totalItemsCount
+                            lastVisibleItem != null && lastVisibleItem.index >= totalItems - 3
+                        }
+                    }
+
+                    LaunchedEffect(shouldLoadMore) {
+                        if (shouldLoadMore && !state.isLoadingMore) {
+                            when (state.selectedTab) {
+                                "我的动态" -> {
+                                    if (state.hasMorePosts) {
+                                        onEvent(ProfileEvent.LoadMorePosts)
+                                    }
+                                }
+                                "我的收藏" -> {
+                                    if (state.hasMoreFavorites) {
+                                        onEvent(ProfileEvent.LoadMoreFavorites)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp)
                     ) {
@@ -254,11 +259,9 @@ fun ProfileScreen(
                                     items(state.myPosts, key = { it.id }) { post ->
                                         PostCard(
                                             post = post,
-                                            //在个人中心暂不开放点赞/评论的二次操作，统一交给详情页处理
                                             onLikeClick = { onNavigateToPostDetail(post.id.toString()) },
                                             onCommentClick = { onNavigateToPostDetail(post.id.toString()) },
                                             likeIds = emptySet(),
-                                            //点击整张卡片进入帖子详情
                                             onCardClick = { onNavigateToPostDetail(post.id.toString()) }
                                         )
                                     }
@@ -278,15 +281,26 @@ fun ProfileScreen(
                                             RecipeCard(
                                                 recipe = recipe,
                                                 onClick = { onNavigateToRecipeDetail(recipe.id.toString()) },
-                                                //在收藏列表里点心 = 取消收藏（乐观更新交给 ViewModel）
                                                 onFavoriteClick = {
                                                     onEvent(ProfileEvent.ToggleFavorite(recipe.id))
                                                 },
-                                                //当前列表里展示的都是已收藏菜谱，红心默认填充
                                                 favoriteIds = state.myFavorites.map { it.id }.toSet()
                                             )
                                         }
                                     }
+                                }
+                            }
+                        }
+
+                        if (state.isLoadingMore) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(color = orangeColor)
                                 }
                             }
                         }
@@ -297,10 +311,6 @@ fun ProfileScreen(
     }
 }
 
-/**
- * 统计数字小组件：上下结构（数字 + 标签）
- * 用 String 而非 Int，方便后端在数字超大时返回"1.2w"这类格式化文案
- */
 @Composable
 fun StatsItem(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -310,9 +320,6 @@ fun StatsItem(value: String, label: String) {
     }
 }
 
-/**
- * 列表为空时的占位提示
- */
 @Composable
 fun EmptyStateView(message: String) {
     Box(

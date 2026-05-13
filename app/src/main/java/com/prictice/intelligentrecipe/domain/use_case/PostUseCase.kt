@@ -43,7 +43,7 @@ class SearchPostUseCase @Inject constructor(private val repository: PostReposito
 }
 
 class GetMyPostUseCase @Inject constructor(private val repository: PostRepository) {
-    suspend operator fun invoke(page: Int = 1, size: Int = 10): Flow<Result<List<Post>>> = repository.myPost()
+    suspend operator fun invoke(page: Int = 1, size: Int = 10): Flow<Result<List<Post>>> = repository.myPost(page, size)
 }
 
 class ToggleLikeUseCase @Inject constructor(private val repository: PostRepository){

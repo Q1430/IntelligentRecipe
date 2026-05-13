@@ -38,5 +38,12 @@ data class ProfileState(
     //退出登录确认弹窗
     val showLogoutDialog: Boolean = false,
     //登出完成标志：UI 层观察到此值变 true 后，一次性跳转到登录页
-    val isLoggedOut: Boolean = false
+    val isLoggedOut: Boolean = false,
+
+    // 分页相关状态
+    val currentPostsPage: Int = 1,
+    val currentFavoritesPage: Int = 1,
+    val isLoadingMore: Boolean = false,
+    val hasMorePosts: Boolean = true,
+    val hasMoreFavorites: Boolean = true
 )

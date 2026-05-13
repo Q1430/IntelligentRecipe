@@ -15,19 +15,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * 个人中心页面的 ViewModel
- *
- * 职责：
- *  1. 进入页面时拉取"当前登录用户资料 + 默认Tab的内容"
- *  2. 切换 Tab 时按需加载对应数据（动态 / 收藏）
- *  3. 处理"取消收藏"的乐观更新与回滚
- *  4. 处理"退出登录"——清 token 后通过 isLoggedOut 通知 UI 跳转登录页
- *
- * 不在这里做的事：
- *  - 编辑资料、修改密码：拆到独立 ViewModel（EditProfileViewModel / ChangePasswordViewModel），
- *    各自管自己的表单状态，单一职责更清晰。
- */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val getUserProfileUseCase: GetUserProfileUseCase,
@@ -41,7 +28,6 @@ class ProfileViewModel @Inject constructor(
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
     init {
-        //首次进入页面：先拉取个人资料，再加载默认 Tab 的内容
         loadProfileData()
         loadTabContent(state.value.selectedTab)
     }
@@ -53,7 +39,14 @@ class ProfileViewModel @Inject constructor(
                 loadTabContent(event.tab)
             }
             is ProfileEvent.RefreshProfile -> {
-                //下拉刷新：资料 + 当前 Tab 都重新拉一遍
+                _state.update {
+                    it.copy(
+                        currentPostsPage = 1,
+                        currentFavoritesPage = 1,
+                        hasMorePosts = true,
+                        hasMoreFavorites = true
+                    )
+                }
                 loadProfileData()
                 loadTabContent(state.value.selectedTab)
             }
@@ -67,30 +60,24 @@ class ProfileViewModel @Inject constructor(
 
             is ProfileEvent.DismissError ->
                 _state.update { it.copy(error = null) }
+
+            is ProfileEvent.LoadMorePosts -> loadMorePosts()
+            is ProfileEvent.LoadMoreFavorites -> loadMoreFavorites()
         }
     }
 
-    /**
-     * 取消收藏（乐观更新策略）：
-     *  1. UI 上立刻把卡片移除，给用户"秒响应"的体验
-     *  2. 后台异步发请求；若失败则把卡片塞回原位 + 提示错误
-     */
     private fun toggleFavorite(recipeId: Long) {
-        //先备份要被移除的菜谱，万一网络失败需要回滚
         val recipeToRemove = _state.value.myFavorites.find { it.id == recipeId } ?: return
 
-        //[乐观更新] 立刻从列表里过滤掉
         _state.update { currentState ->
             currentState.copy(
                 myFavorites = currentState.myFavorites.filter { it.id != recipeId }
             )
         }
 
-        //发起真实的网络请求同步给后端
         viewModelScope.launch {
             toggleFavoriteUseCase(recipeId).collect { res ->
                 res.onFailure { exception ->
-                    //[失败回滚] 把刚才移除的卡片再塞回去，并提示错误
                     _state.update { currentState ->
                         currentState.copy(
                             myFavorites = currentState.myFavorites + recipeToRemove,
@@ -102,21 +89,23 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /**
-     * 根据 Tab 名称按需加载对应内容；同时把 postsCount 用真实列表大小回填到顶部统计区。
-     */
     private fun loadTabContent(selectedTab: String) {
         viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null) }
             when (selectedTab) {
                 "我的动态" -> {
-                    getMyPostUseCase().collect { result ->
+                    _state.update {
+                        it.copy(currentPostsPage = 1, hasMorePosts = true)
+                    }
+                    getMyPostUseCase(page = 1, size = 10).collect { result ->
                         result.onSuccess { posts ->
                             _state.update {
                                 it.copy(
                                     myPosts = posts,
-                                    //顶部统计区"动态"数实时反映真实数量
                                     postsCount = posts.size.toString(),
-                                    isLoading = false
+                                    isLoading = false,
+                                    currentPostsPage = 1,
+                                    hasMorePosts = posts.size >= 10
                                 )
                             }
                         }.onFailure { e ->
@@ -125,9 +114,19 @@ class ProfileViewModel @Inject constructor(
                     }
                 }
                 "我的收藏" -> {
-                    getFavoritesUseCase().collect { result ->
+                    _state.update {
+                        it.copy(currentFavoritesPage = 1, hasMoreFavorites = true)
+                    }
+                    getFavoritesUseCase(page = 1, size = 10).collect { result ->
                         result.onSuccess { favorites ->
-                            _state.update { it.copy(myFavorites = favorites, isLoading = false) }
+                            _state.update {
+                                it.copy(
+                                    myFavorites = favorites,
+                                    isLoading = false,
+                                    currentFavoritesPage = 1,
+                                    hasMoreFavorites = favorites.size >= 10
+                                )
+                            }
                         }.onFailure { e ->
                             _state.update { it.copy(isLoading = false, error = e.message) }
                         }
@@ -137,9 +136,65 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /**
-     * 拉取当前登录用户的个人资料（昵称、头像、简介等）
-     */
+    private fun loadMorePosts() {
+        if (_state.value.isLoadingMore || !_state.value.hasMorePosts || _state.value.isLoading) {
+            return
+        }
+
+        viewModelScope.launch {
+            _state.update { it.copy(isLoadingMore = true) }
+
+            val nextPage = _state.value.currentPostsPage + 1
+
+            getMyPostUseCase(page = nextPage, size = 10).collect { result ->
+                result.onSuccess { newPosts ->
+                    _state.update {
+                        it.copy(
+                            myPosts = it.myPosts + newPosts,
+                            currentPostsPage = nextPage,
+                            isLoadingMore = false,
+                            hasMorePosts = newPosts.size >= 10,
+                            postsCount = (it.myPosts.size + newPosts.size).toString()
+                        )
+                    }
+                }.onFailure { e ->
+                    _state.update {
+                        it.copy(isLoadingMore = false, error = e.message ?: "加载更多动态失败")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun loadMoreFavorites() {
+        if (_state.value.isLoadingMore || !_state.value.hasMoreFavorites || _state.value.isLoading) {
+            return
+        }
+
+        viewModelScope.launch {
+            _state.update { it.copy(isLoadingMore = true) }
+
+            val nextPage = _state.value.currentFavoritesPage + 1
+
+            getFavoritesUseCase(page = nextPage, size = 10).collect { result ->
+                result.onSuccess { newFavorites ->
+                    _state.update {
+                        it.copy(
+                            myFavorites = it.myFavorites + newFavorites,
+                            currentFavoritesPage = nextPage,
+                            isLoadingMore = false,
+                            hasMoreFavorites = newFavorites.size >= 10
+                        )
+                    }
+                }.onFailure { e ->
+                    _state.update {
+                        it.copy(isLoadingMore = false, error = e.message ?: "加载更多收藏失败")
+                    }
+                }
+            }
+        }
+    }
+
     private fun loadProfileData() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
@@ -154,11 +209,6 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /**
-     * 退出登录：
-     *  - 调用 LoginOutUseCase 清除本地 Token（DataStore）
-     *  - 把 isLoggedOut 置为 true；UI 层通过 LaunchedEffect 监听并执行跳转
-     */
     private fun logout() {
         viewModelScope.launch {
             loginOutUseCase()

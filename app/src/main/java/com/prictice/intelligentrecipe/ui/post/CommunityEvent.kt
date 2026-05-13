@@ -7,4 +7,5 @@ sealed class CommunityEvent {
     object ToggleSearchMode : CommunityEvent()
     data class SearchQueryChanged(val query: String) : CommunityEvent()
     data class SortSelected(val sort: String) : CommunityEvent()
+    object LoadMorePosts : CommunityEvent() // 加载更多事件
 }

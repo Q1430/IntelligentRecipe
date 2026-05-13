@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class GetFavoritesUseCase @Inject constructor(private val repository: UserFavoriteRepository) {
-    suspend operator fun invoke(): Flow<Result<List<Recipe>>> = repository.getFavorites()
+    suspend operator fun invoke(page: Int = 1, size: Int = 10): Flow<Result<List<Recipe>>> = repository.getFavorites(page, size)
 }
 
 class ToggleFavoriteUseCase @Inject constructor(private val repository: UserFavoriteRepository) {
