@@ -15,10 +15,24 @@ class UserFavoriteRepositoryImpl @Inject constructor(
     override suspend fun getFavorites(page: Int, size: Int): Flow<Result<List<Recipe>>> = flow {
         try {
             val dtos = apiService.getFavorites(page, size)
-            // 直接复用 RecipeMapper.kt 里的 toDomain() 扩展函数！
-            // 把 RecipeDto 变成了干净的 Recipe 领域模型
-            emit(Result.success(dtos.items.map { it.toDomain() }))
-
+            val recipes = dtos.items.map { it.toDomain() }
+            val enriched = recipes.map { recipe ->
+                if (recipe.coverImageUrl.isBlank()) {
+                    try {
+                        val detail = apiService.getRecipeDetail(recipe.id).toDomain()
+                        recipe.copy(
+                            coverImageUrl = detail.coverImageUrl,
+                            cookingTime = detail.cookingTime,
+                            difficulty = detail.difficulty
+                        )
+                    } catch (_: Exception) {
+                        recipe
+                    }
+                } else {
+                    recipe
+                }
+            }
+            emit(Result.success(enriched))
         } catch (e: Exception) {
             emit(Result.failure(e))
         }
@@ -32,8 +46,6 @@ class UserFavoriteRepositoryImpl @Inject constructor(
             emit(Result.failure(e))
         }
     }
-
-
 
     override suspend fun checkIsFavorite(recipeId: Long): Flow<Result<Boolean>> = flow {
         try {

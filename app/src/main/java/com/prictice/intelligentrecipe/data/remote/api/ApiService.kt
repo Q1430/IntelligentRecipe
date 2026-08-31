@@ -263,5 +263,5 @@ interface ApiService {
 
     // 修改密码（需要旧密码验证）
     @PUT("api/users/password")
-    suspend fun updatePassword(@Body request: UpdatePasswordRequest): Result<Unit>
+    suspend fun updatePassword(@Body request: UpdatePasswordRequest): String
 }

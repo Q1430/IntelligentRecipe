@@ -159,6 +159,7 @@ class CreatePostViewModel @Inject constructor(
                 content = content,
                 imageUrls = imageUrls,
                 relatedRecipeId = relatedRecipeId
+
             )
 
             result.onSuccess {

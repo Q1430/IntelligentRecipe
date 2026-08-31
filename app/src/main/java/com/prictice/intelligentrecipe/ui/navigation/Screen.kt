@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 sealed class Screen(val route: String, val title: String? = null, val icon: ImageVector? = null) {
     // 独立页面
     object Login : Screen("login")
+    object Register : Screen("register")
 
     // 详情页 (带参数)
     object RecipeDetail : Screen("recipe_detail/{recipeId}") {

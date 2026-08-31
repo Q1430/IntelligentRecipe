@@ -125,33 +125,33 @@ fun PantryScreen(
                     )
                 }
 
-                //横向分类筛选
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(state.categories) { category ->
-                        val isSelected = category == state.selectedCategory
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(if (isSelected) orangeColor else Color(0xFFFFF3E0))
-                                .clickable { onEvent(PantryEvent.CategorySelected(category)) }
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = category,
-                                color = if (isSelected) Color.White else orangeColor,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
+//                //横向分类筛选
+//                LazyRow(
+//                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+//                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+//                    modifier = Modifier.fillMaxWidth()
+//                ) {
+//                    items(state.categories) { category ->
+//                        val isSelected = category == state.selectedCategory
+//
+//                        Box(
+//                            modifier = Modifier
+//                                .clip(RoundedCornerShape(20.dp))
+//                                .background(if (isSelected) orangeColor else Color(0xFFFFF3E0))
+//                                .clickable { onEvent(PantryEvent.CategorySelected(category)) }
+//                                .padding(horizontal = 16.dp, vertical = 6.dp)
+//                        ) {
+//                            Text(
+//                                text = category,
+//                                color = if (isSelected) Color.White else orangeColor,
+//                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+//                                fontSize = 13.sp
+//                            )
+//                        }
+//                    }
+//                }
+//
+//                Spacer(modifier = Modifier.height(8.dp))
 
                 //食材列表
                 if (state.isLoading) {

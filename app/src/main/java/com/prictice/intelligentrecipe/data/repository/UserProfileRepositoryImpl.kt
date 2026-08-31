@@ -8,6 +8,7 @@ import com.prictice.intelligentrecipe.domain.model.UserProfile
 import com.prictice.intelligentrecipe.domain.repository.UserProfileRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import org.json.JSONObject
 import javax.inject.Inject
 
 class UserProfileRepositoryImpl @Inject constructor(
@@ -47,8 +48,14 @@ class UserProfileRepositoryImpl @Inject constructor(
 
     override suspend fun updatePassword(oldPassword: String, newPassword: String): Result<Unit> {
         return try {
-            apiService.updatePassword(UpdatePasswordRequest(oldPassword = oldPassword, newPassword = newPassword))
-            Result.success(Unit)
+            val message = apiService.updatePassword(UpdatePasswordRequest(oldPassword = oldPassword, newPassword = newPassword))
+            if (message.trimStart().startsWith("{")) {
+                val json = JSONObject(message)
+                val errorMsg = json.optString("message", "修改失败")
+                Result.failure(Exception(errorMsg))
+            } else {
+                Result.success(Unit)
+            }
         } catch (e: Exception) {
             Result.failure(e)
         }

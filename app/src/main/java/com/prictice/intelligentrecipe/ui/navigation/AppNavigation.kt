@@ -29,6 +29,8 @@ import com.prictice.intelligentrecipe.ui.post.CommunityViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prictice.intelligentrecipe.ui.auth.LoginScreen
 import com.prictice.intelligentrecipe.ui.auth.LoginViewModel
+import com.prictice.intelligentrecipe.ui.auth.RegisterScreen
+import com.prictice.intelligentrecipe.ui.auth.RegisterViewModel
 import com.prictice.intelligentrecipe.ui.pantry.PantryScreen
 import com.prictice.intelligentrecipe.ui.pantry.PantryViewModel
 import com.prictice.intelligentrecipe.ui.pantry.add.AddIngredientScreen
@@ -108,15 +110,33 @@ fun AppNavigation() {
             composable(Screen.Login.route) {
                 val viewModel: LoginViewModel = hiltViewModel()
                 LoginScreen(
-                    state = viewModel.state.collectAsStateWithLifecycle().value, // 注意：在 Compose 中收集 StateFlow 最好用 collectAsStateWithLifecycle()， // 这里简写
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
                     onEvent = viewModel::onEvent,
                     onNavigateToHome = {
-                        // 登录成功，跳转到首页，并把登录页从栈里清空（按返回键不能回到登录页）
                         navController.navigate(Screen.Home.route) {
                             popUpTo(Screen.Login.route) { inclusive = true }
                         }
                     },
-                    onNavigateToRegister = { /* 留给注册页 */ }
+                    onNavigateToRegister = {
+                        navController.navigate(Screen.Register.route)
+                    }
+                )
+            }
+
+            // 1.1 注册页
+            composable(Screen.Register.route) {
+                val viewModel: RegisterViewModel = hiltViewModel()
+                RegisterScreen(
+                    state = viewModel.state.collectAsStateWithLifecycle().value,
+                    onEvent = viewModel::onEvent,
+                    onNavigateToHome = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToLogin = {
+                        navController.popBackStack()
+                    }
                 )
             }
 
