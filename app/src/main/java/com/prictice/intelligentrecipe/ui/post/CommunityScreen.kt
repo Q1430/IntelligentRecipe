@@ -210,7 +210,7 @@ fun CommunityScreen(
             }
 
             LazyColumn(
-     state = listState,
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),

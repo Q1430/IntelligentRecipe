@@ -1,7 +1,6 @@
 package com.prictice.intelligentrecipe.data.remote.dto
 
 import com.google.gson.annotations.SerializedName
-import kotlinx.serialization.Serializable
 
 data class CommentDto (
     val id: Long,
