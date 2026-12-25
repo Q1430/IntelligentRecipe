@@ -160,6 +160,38 @@ class AppSignatureInterceptorTest {
     }
 
     @Test
+    fun `signs multipart upload request with category query parameter`() {
+        val clock = ServerClockManager({ 1766661600000L }, { 1766661600000L })
+        val interceptor = AppSignatureInterceptor(
+            serverClockManager = clock,
+            enabled = true,
+            appId = testAppId,
+            secret = testSecret,
+            nonceGenerator = { fixedNonce }
+        )
+
+        val multipart = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart(
+                "file",
+                "avatar.jpg",
+                byteArrayOf(10, 20, 30, 40, 50, 60).toRequestBody("image/jpeg".toMediaType())
+            )
+            .build()
+        val request = Request.Builder()
+            .url("http://localhost:18080/api/files/upload?category=avatar")
+            .post(multipart)
+            .build()
+
+        val signed = captureProceededRequest(interceptor, request)
+
+        val expectedCanonical =
+            "POST\n/api/files/upload\ncategory=avatar\nMULTIPART:${multipart.contentLength()}\n1766661600000\n$fixedNonce"
+        val expectedSig = AppSignatureInterceptor.hmacSha256Hex(testSecret, expectedCanonical)
+        assertEquals(expectedSig, signed.header(AppSignatureInterceptor.HEADER_SIGNATURE))
+    }
+
+    @Test
     fun `clock skew retry interceptor re-syncs and retries once on 403 timestamp error`() {
         var syncCalls = 0
         val clock = ServerClockManager(

@@ -3,6 +3,7 @@ package com.prictice.intelligentrecipe.ui.profile.edit
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.prictice.intelligentrecipe.domain.model.UploadCategory
 import com.prictice.intelligentrecipe.domain.use_case.FileUploadUseCase
 import com.prictice.intelligentrecipe.domain.use_case.GetUserProfileUseCase
 import com.prictice.intelligentrecipe.domain.use_case.UpdateUserProfileUseCase
@@ -106,7 +107,7 @@ class EditProfileViewModel @Inject constructor(
                 if (localUri == null) {
                     _state.value.avatarUrl
                 } else {
-                    val uploadResult = fileUploadUseCase(localUri)
+                    val uploadResult = fileUploadUseCase(localUri, UploadCategory.AVATAR)
                     val uploaded = uploadResult.getOrNull()
                     if (uploaded == null) {
                         _state.update {

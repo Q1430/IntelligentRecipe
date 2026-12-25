@@ -3,6 +3,7 @@ package com.prictice.intelligentrecipe.ui.post.createpost
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.prictice.intelligentrecipe.domain.model.UploadCategory
 import com.prictice.intelligentrecipe.domain.use_case.CreatePostUseCase
 import com.prictice.intelligentrecipe.domain.use_case.FileUploadUseCase
 import com.prictice.intelligentrecipe.domain.use_case.GetPostByIdUseCase
@@ -172,7 +173,7 @@ class CreatePostViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             val results = s.selectedImageUris
-                .map { uri -> async { fileUploadUseCase(uri) } }
+                .map { uri -> async { fileUploadUseCase(uri, UploadCategory.POST) } }
                 .awaitAll()
 
             val failureResult = results.firstOrNull { it.isFailure }

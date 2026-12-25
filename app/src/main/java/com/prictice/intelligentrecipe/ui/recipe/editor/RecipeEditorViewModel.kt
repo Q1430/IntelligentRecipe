@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.prictice.intelligentrecipe.domain.model.RecipeIngredientParam
 import com.prictice.intelligentrecipe.domain.model.RecipeStepParam
 import com.prictice.intelligentrecipe.domain.model.RecipeUpsertParam
+import com.prictice.intelligentrecipe.domain.model.UploadCategory
 import com.prictice.intelligentrecipe.domain.use_case.CheckIsAdminUseCase
 import com.prictice.intelligentrecipe.domain.use_case.CreateRecipeUseCase
 import com.prictice.intelligentrecipe.domain.use_case.FileUploadUseCase
@@ -188,7 +189,7 @@ class RecipeEditorViewModel @Inject constructor(
 
             // 1. 若选择了新的本地封面图，先上传换取安全 URL
             val resolvedCoverUrl: String? = if (s.localCoverUri != null) {
-                val upload = fileUploadUseCase(s.localCoverUri)
+                val upload = fileUploadUseCase(s.localCoverUri, UploadCategory.RECIPE)
                 val url = upload.getOrNull()
                 if (url == null) {
                     _state.update {
@@ -208,7 +209,7 @@ class RecipeEditorViewModel @Inject constructor(
             val resolvedSteps = mutableListOf<RecipeStepParam>()
             for ((idx, step) in validSteps.withIndex()) {
                 val stepImgUrl = if (step.localImageUri != null) {
-                    val upload = fileUploadUseCase(step.localImageUri)
+                    val upload = fileUploadUseCase(step.localImageUri, UploadCategory.RECIPE)
                     val url = upload.getOrNull()
                     if (url == null) {
                         _state.update {
