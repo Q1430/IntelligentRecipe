@@ -95,5 +95,41 @@ abstract class  RepositoryModule {
     @Singleton
     abstract fun bindSmartKitchenRepository(
         smartKitchenRepositoryImpl: SmartKitchenRepositoryImpl
-    ):SmartKitchenRepository
+    ): SmartKitchenRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindShoppingListRepository(
+        shoppingListRepositoryImpl: com.prictice.intelligentrecipe.data.repository.ShoppingListRepositoryImpl
+    ): com.prictice.intelligentrecipe.domain.repository.ShoppingListRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAiKitchenRepository(
+        aiKitchenRepositoryImpl: com.prictice.intelligentrecipe.data.repository.AiKitchenRepositoryImpl
+    ): com.prictice.intelligentrecipe.domain.repository.AiKitchenRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindHealthProfileRepository(
+        healthProfileRepositoryImpl: com.prictice.intelligentrecipe.data.repository.HealthProfileRepositoryImpl
+    ): com.prictice.intelligentrecipe.domain.repository.HealthProfileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMealPlanRepository(
+        mealPlanRepositoryImpl: com.prictice.intelligentrecipe.data.repository.MealPlanRepositoryImpl
+    ): com.prictice.intelligentrecipe.domain.repository.MealPlanRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSocialRepository(
+        socialRepositoryImpl: com.prictice.intelligentrecipe.data.repository.SocialRepositoryImpl
+    ): com.prictice.intelligentrecipe.domain.repository.SocialRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAdminRepository(
+        adminRepositoryImpl: com.prictice.intelligentrecipe.data.repository.AdminRepositoryImpl
+    ): com.prictice.intelligentrecipe.domain.repository.AdminRepository
 }

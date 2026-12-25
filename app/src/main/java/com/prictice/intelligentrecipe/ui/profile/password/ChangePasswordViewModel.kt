@@ -11,14 +11,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * 修改密码页面的 ViewModel
- *
- * 走纯表单校验 + 单接口提交流程：
- *  1. 监听三个输入框的实时变更
- *  2. 提交前做前端必填、长度、一致性校验
- *  3. 调用 UpdatePasswordUseCase；后端返回成功后置 isSuccess = true
- */
 @HiltViewModel
 class ChangePasswordViewModel @Inject constructor(
     private val updatePasswordUseCase: UpdatePasswordUseCase
@@ -35,37 +27,30 @@ class ChangePasswordViewModel @Inject constructor(
                 _state.update { it.copy(newPassword = event.value, error = null) }
             is ChangePasswordEvent.ConfirmPasswordChanged ->
                 _state.update { it.copy(confirmPassword = event.value, error = null) }
-
             is ChangePasswordEvent.ToggleOldVisible ->
                 _state.update { it.copy(isOldVisible = !it.isOldVisible) }
             is ChangePasswordEvent.ToggleNewVisible ->
                 _state.update { it.copy(isNewVisible = !it.isNewVisible) }
             is ChangePasswordEvent.ToggleConfirmVisible ->
                 _state.update { it.copy(isConfirmVisible = !it.isConfirmVisible) }
-
             is ChangePasswordEvent.Submit -> submit()
             is ChangePasswordEvent.DismissError ->
                 _state.update { it.copy(error = null) }
         }
     }
 
-    /**
-     * 表单校验 + 提交
-     * 任何一条规则不通过都直接 return，不发请求；通过校验后才进 viewModelScope。
-     */
     private fun submit() {
         val s = _state.value
         val old = s.oldPassword
         val new = s.newPassword
         val confirm = s.confirmPassword
 
-        //前端基础校验
         if (old.isBlank() || new.isBlank() || confirm.isBlank()) {
             _state.update { it.copy(error = "三个密码框都需要填写") }
             return
         }
-        if (new.length < 6) {
-            _state.update { it.copy(error = "新密码长度不能少于 6 位") }
+        if (new.length !in 8..64) {
+            _state.update { it.copy(error = "新密码长度需为 8~64 位") }
             return
         }
         if (new == old) {

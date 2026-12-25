@@ -1,13 +1,24 @@
 package com.prictice.intelligentrecipe.domain.use_case
 
+import com.prictice.intelligentrecipe.domain.model.PagedData
 import com.prictice.intelligentrecipe.domain.model.Post
 import com.prictice.intelligentrecipe.domain.repository.PostRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class GetPostsUseCase @Inject constructor(private val repository: PostRepository) {
-    suspend operator fun invoke(page: Int = 1, size: Int = 10, sortBy: String = "most_viewed"): Flow<Result<List<Post>>> =
-        repository.getPosts(page, size, sortBy)
+    suspend operator fun invoke(
+        page: Int = 1,
+        size: Int = 10,
+        sortBy: String = "most_viewed"
+    ): Flow<Result<PagedData<Post>>> = repository.getPosts(page, size, sortBy)
+}
+
+class GetFollowingPostsUseCase @Inject constructor(private val repository: PostRepository) {
+    suspend operator fun invoke(
+        page: Int = 1,
+        size: Int = 10
+    ): Flow<Result<PagedData<Post>>> = repository.getFollowingPosts(page, size)
 }
 
 class CreatePostUseCase @Inject constructor(private val repository: PostRepository) {
@@ -19,7 +30,6 @@ class CreatePostUseCase @Inject constructor(private val repository: PostReposito
     ): Result<Unit> = repository.createPost(title, content, relatedRecipeId, imageUrls)
 }
 
-// 编辑帖子（只能编辑自己发布的）
 class UpdatePostUseCase @Inject constructor(private val repository: PostRepository) {
     suspend operator fun invoke(
         postId: Long,
@@ -39,21 +49,25 @@ class SearchPostUseCase @Inject constructor(private val repository: PostReposito
         keyword: String,
         page: Int = 1,
         size: Int = 10
-    ): Flow<Result<List<Post>>> = repository.searchPost(keyword, page, size)
+    ): Flow<Result<PagedData<Post>>> = repository.searchPost(keyword, page, size)
 }
 
 class GetMyPostUseCase @Inject constructor(private val repository: PostRepository) {
-    suspend operator fun invoke(page: Int = 1, size: Int = 10): Flow<Result<List<Post>>> = repository.myPost(page, size)
+    suspend operator fun invoke(page: Int = 1, size: Int = 10): Flow<Result<PagedData<Post>>> =
+        repository.myPost(page, size)
 }
 
-class ToggleLikeUseCase @Inject constructor(private val repository: PostRepository){
-    suspend operator fun invoke(postId: Long):Flow<Result<Boolean>> = repository.toggleLikePost(postId)
+class ToggleLikeUseCase @Inject constructor(private val repository: PostRepository) {
+    suspend operator fun invoke(postId: Long): Flow<Result<Boolean>> =
+        repository.toggleLikePost(postId)
 }
 
-class CheckPostIsLiked @Inject constructor(private val repository: PostRepository){
-    suspend operator fun invoke(postId: Long):Flow<Result<Boolean>> = repository.checkPostIsLiked(postId)
+class CheckPostIsLiked @Inject constructor(private val repository: PostRepository) {
+    suspend operator fun invoke(postId: Long): Flow<Result<Boolean>> =
+        repository.checkPostIsLiked(postId)
 }
 
 class GetPostByIdUseCase @Inject constructor(private val repository: PostRepository) {
-    suspend operator fun invoke(postId: Long): Flow<Result<Post>> = repository.getPostById(postId)
+    suspend operator fun invoke(postId: Long): Flow<Result<Post>> =
+        repository.getPostById(postId)
 }

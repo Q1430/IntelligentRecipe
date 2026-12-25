@@ -1,8 +1,14 @@
 package com.prictice.intelligentrecipe.data.repository
 
 import com.prictice.intelligentrecipe.data.mapper.toDomain
-import com.prictice.intelligentrecipe.data.remote.api.ApiService
-import com.prictice.intelligentrecipe.domain.model.Recipe
+import com.prictice.intelligentrecipe.data.remote.api.PantryApi
+import com.prictice.intelligentrecipe.data.remote.common.safeApiCall
+import com.prictice.intelligentrecipe.data.remote.common.safeUnitApiCall
+import com.prictice.intelligentrecipe.data.remote.dto.PantryBatchRequest
+import com.prictice.intelligentrecipe.data.remote.dto.PantryUpdateRequest
+import com.prictice.intelligentrecipe.data.remote.dto.PantryUpsertRequest
+import com.prictice.intelligentrecipe.domain.model.PantryBatchItem
+import com.prictice.intelligentrecipe.domain.model.PantryConsumeResult
 import com.prictice.intelligentrecipe.domain.model.UserPantry
 import com.prictice.intelligentrecipe.domain.repository.UserPantryRepository
 import kotlinx.coroutines.flow.Flow
@@ -10,51 +16,97 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 class UserPantryRepositoryImpl @Inject constructor(
-    private val apiService: ApiService,
-) :UserPantryRepository {
-    override fun getMyPantry(): Flow<Result<List<UserPantry>>>  = flow{
-        try {
-            val dtos = apiService.getMyPantry()
-            val items = dtos.map { dto ->
-                dto.toDomain()
-            }
-            emit(Result.success(items))
-        }catch (e:Exception){
-            emit(Result.failure(e))
-        }
+    private val pantryApi: PantryApi
+) : UserPantryRepository {
+
+    override fun getMyPantry(storageLocation: String?): Flow<Result<List<UserPantry>>> = flow {
+        val result = safeApiCall { pantryApi.getMyPantry(storageLocation) }
+            .map { dtos -> dtos.map { it.toDomain() } }
+        emit(result)
     }
-    override suspend fun addToPantry(ingredientId:Long, quantity:String, expiration:String): Result<Unit> {
-        return try {
-            val expirationParam = expiration.ifBlank { null }
-            apiService.insertPantry(
-                ingredientId = ingredientId,
-                quantity = quantity,
-                expiration = expirationParam
+
+    override fun getExpiringPantry(days: Int): Flow<Result<List<UserPantry>>> = flow {
+        val result = safeApiCall { pantryApi.getExpiringPantry(days) }
+            .map { dtos -> dtos.map { it.toDomain() } }
+        emit(result)
+    }
+
+    override suspend fun addToPantry(
+        ingredientId: Long,
+        quantity: String,
+        expiration: String,
+        unit: String?,
+        storageLocation: String
+    ): Result<Unit> {
+        return safeApiCall {
+            pantryApi.insertPantry(
+                PantryUpsertRequest(
+                    ingredientId = ingredientId,
+                    quantity = quantity,
+                    unit = unit?.ifBlank { null },
+                    storageLocation = storageLocation,
+                    expiration = expiration.ifBlank { null }
+                )
             )
-            Result.success(Unit)
-        }catch (e:Exception){
-            Result.failure(e)
+        }.map { }
+    }
+
+    override suspend fun batchAddToPantry(items: List<PantryBatchItem>): Result<Int> {
+        return safeApiCall {
+            pantryApi.batchInsertPantry(
+                PantryBatchRequest(
+                    items = items.map {
+                        PantryUpsertRequest(
+                            ingredientId = it.ingredientId,
+                            quantity = it.quantity,
+                            unit = it.unit?.ifBlank { null },
+                            storageLocation = it.storageLocation,
+                            expiration = it.expiration?.ifBlank { null }
+                        )
+                    }
+                )
+            )
+        }.map { it.savedCount }
+    }
+
+    override suspend fun updatePantryItem(
+        id: Long,
+        quantity: String?,
+        unit: String?,
+        storageLocation: String?,
+        expiration: String?
+    ): Result<Unit> {
+        return safeUnitApiCall {
+            pantryApi.updatePantry(
+                id = id,
+                request = PantryUpdateRequest(
+                    quantity = quantity?.ifBlank { null },
+                    unit = unit?.ifBlank { null },
+                    storageLocation = storageLocation,
+                    expiration = expiration?.ifBlank { null }
+                )
+            )
         }
     }
 
-    override suspend fun removeFromPantry(ingredientId: Long): Result<Unit> {
-        return try {
-            apiService.removeFromPantry(ingredientId)
-            Result.success(Unit)
-        }catch (e:Exception){
-            Result.failure(e)
+    override suspend fun consumeByRecipe(recipeId: Long): Result<PantryConsumeResult> {
+        return safeApiCall { pantryApi.consumeByRecipe(recipeId) }.map {
+            PantryConsumeResult(
+                consumedCount = it.consumedCount,
+                consumedIngredients = it.consumedIngredients
+            )
         }
     }
 
-//    override fun getSmartRecommendations(): Flow<Result<List<Recipe>>>  = flow{
-//        try {
-//            // 调用后端的智能匹配算法接口，返回的是普通的 RecipeDto 列表
-//            val dtos = apiService.recommendByPantry()
-//            // 复用之前写好的 toDomain() 扩展函数
-//            val recipes = dtos.map { it.toDomain() }
-//            emit(Result.success(recipes))
-//        } catch (e: Exception) {
-//            emit(Result.failure(e))
-//        }
-//    }
+    override suspend fun clearExpired(): Result<Int> {
+        return safeApiCall { pantryApi.clearExpired() }.map { it.deletedCount }
+    }
+
+    override suspend fun removeFromPantry(id: Long): Result<Unit> {
+        return safeApiCall { pantryApi.removeFromPantry(id) }.map { }
+    }
+
+    override suspend fun removeByIngredientId(ingredientId: Long): Result<Unit> {
+        return safeApiCall { pantryApi.removeByIngredientId(ingredientId) }.map { }
+    }
 }

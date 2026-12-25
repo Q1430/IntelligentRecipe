@@ -1,11 +1,15 @@
 package com.prictice.intelligentrecipe.ui.pantry.smart
 
 sealed class SmartMatchEvent {
-    //切换某个食材是否参与匹配
     data class ToggleIngredient(val ingredientId: Long) : SmartMatchEvent()
-    //全选 / 全不选
     object SelectAll : SmartMatchEvent()
     object ClearSelection : SmartMatchEvent()
-    //依据当前选中重新匹配菜谱
+    data class ToggleUsePantry(val enabled: Boolean) : SmartMatchEvent()
+    data class ToggleExcludeAllergies(val enabled: Boolean) : SmartMatchEvent()
+    data class DifficultySelected(val difficulty: String?) : SmartMatchEvent()
+    data class MaxCookingTimeSelected(val minutes: Int?) : SmartMatchEvent()
     object RefreshMatch : SmartMatchEvent()
+    object LoadMore : SmartMatchEvent()
+    data class ImportMissingToShoppingList(val recipeId: Long) : SmartMatchEvent()
+    object DismissMessage : SmartMatchEvent()
 }

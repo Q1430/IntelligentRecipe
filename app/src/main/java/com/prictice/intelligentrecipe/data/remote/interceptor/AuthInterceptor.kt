@@ -1,9 +1,6 @@
 package com.prictice.intelligentrecipe.data.remote.interceptor
 
 import com.prictice.intelligentrecipe.data.local.TokenManager
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject
@@ -12,23 +9,38 @@ import javax.inject.Singleton
 @Singleton
 class AuthInterceptor @Inject constructor(
     private val tokenManager: TokenManager
-):Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val originalRequest = chain.request()
+) : Interceptor {
 
-        // OkHttp 的拦截器是同步的，但 DataStore 是异步的。
-        // 对于请求头组装这种必须等待的操作，使用 runBlocking 获取当前最新的 Token
-
-        val token = runBlocking {
-            tokenManager.tokenFlow.firstOrNull()
-        }
-
-        val requestBuilder = originalRequest.newBuilder()
-        if (!token.isNullOrBlank()){
-            requestBuilder.addHeader("Authorization","Bearer $token")
-        }
-
-        return chain.proceed(requestBuilder.build())
+    companion object {
+        private val SKIP_AUTH_PATHS = setOf(
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/auth/refresh",
+            "/api/auth/server-time"
+        )
+        private const val PUBLIC_FILES_PREFIX = "/api/files/public/"
     }
 
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val originalRequest = chain.request()
+        val path = originalRequest.url.encodedPath
+
+        if (SKIP_AUTH_PATHS.any { path.endsWith(it) } ||
+            path.startsWith(PUBLIC_FILES_PREFIX) ||
+            originalRequest.header("Authorization") != null
+        ) {
+            return chain.proceed(originalRequest)
+        }
+
+        val token = tokenManager.getAccessTokenSync()
+        val request = if (!token.isNullOrBlank()) {
+            originalRequest.newBuilder()
+                .header("Authorization", "Bearer $token")
+                .build()
+        } else {
+            originalRequest
+        }
+
+        return chain.proceed(request)
+    }
 }

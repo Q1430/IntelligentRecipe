@@ -17,17 +17,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -46,6 +46,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,28 +66,26 @@ fun CommunityScreen(
     state: CommunityState,
     onEvent: (CommunityEvent) -> Unit,
     onNavigateToCreatePost: () -> Unit,
-    onNavigateToPostDetail: (String) -> Unit   // 跳转到帖子详情页
+    onNavigateToPostDetail: (String) -> Unit,
+    onNavigateToUserSpace: (Long) -> Unit = {},
+    onNavigateToRecipeDetail: (Long) -> Unit = {},
+    onNavigateToNotifications: () -> Unit = {}
 ) {
     val orangeColor = Color(0xFFF28E2B)
-
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(state.isSearchMode) {
-        if (state.isSearchMode) {
-            focusRequester.requestFocus()
-        }
+        if (state.isSearchMode) focusRequester.requestFocus()
     }
 
     Scaffold(
         topBar = {
             Column(modifier = Modifier.background(Color.White)) {
-
-                // 普通/搜索状态切换 TopAppBar
                 AnimatedContent(
                     targetState = state.isSearchMode,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
+                        fadeIn(animationSpec = tween(250)) togetherWith fadeOut(animationSpec = tween(250))
                     },
                     label = "topBarAnimation"
                 ) { isSearching ->
@@ -98,26 +98,21 @@ fun CommunityScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .focusRequester(focusRequester),
-                                    placeholder = { Text("搜索动态", fontSize = 15.sp) },
+                                    placeholder = { Text("搜索动态标题或作者", fontSize = 15.sp) },
                                     singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
                                     colors = TextFieldDefaults.colors(
                                         focusedContainerColor = Color.Transparent,
                                         unfocusedContainerColor = Color.Transparent,
                                         focusedIndicatorColor = Color.Transparent,
                                         unfocusedIndicatorColor = Color.Transparent
-                                    ),
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions(
-                                        onSearch = { keyboardController?.hide() }
                                     )
                                 )
                             },
                             navigationIcon = {
-                                IconButton(onClick = {
-                                    onEvent(CommunityEvent.ToggleSearchMode)
-                                    onEvent(CommunityEvent.SearchQueryChanged(""))
-                                }) {
-                                    Icon(Icons.Default.ArrowBack, contentDescription = "返回")
+                                IconButton(onClick = { onEvent(CommunityEvent.ToggleSearchMode) }) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "退出搜索")
                                 }
                             },
                             actions = {
@@ -131,43 +126,91 @@ fun CommunityScreen(
                         )
                     } else {
                         TopAppBar(
-                            title = { Text("社区广场", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                            title = { Text("美食社区", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                             actions = {
                                 IconButton(onClick = { onEvent(CommunityEvent.ToggleSearchMode) }) {
                                     Icon(Icons.Default.Search, contentDescription = "搜索", tint = Color.Black)
                                 }
-                                IconButton(onClick = { /* 消息通知 */ }) {
-                                    Icon(Icons.Default.NotificationsNone, contentDescription = "通知", tint = Color.Black)
+                                IconButton(onClick = onNavigateToNotifications) {
+                                    BadgedBox(
+                                        badge = {
+                                            if (state.unreadNotificationCount > 0) {
+                                                Badge(containerColor = Color(0xFFE53935)) {
+                                                    Text(
+                                                        text = if (state.unreadNotificationCount > 99) "99+" else "${state.unreadNotificationCount}",
+                                                        color = Color.White,
+                                                        fontSize = 10.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(Icons.Default.NotificationsNone, contentDescription = "站内通知", tint = Color.Black)
+                                    }
                                 }
                             },
                             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
                         )
                     }
                 }
-                // 排序行
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color.White)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "排序规则",
-                        fontSize = 12.sp,
-                        color = Color.Gray,
-                        modifier = Modifier.weight(1f)
-                    )
-                    state.sortOptions.forEach { sort ->
+
+                // 广场 / 关注 Tab
+                if (!state.isSearchMode) {
+                    val selectedIdx = state.tabs.indexOf(state.selectedTab).coerceAtLeast(0)
+                    TabRow(
+                        selectedTabIndex = selectedIdx,
+                        containerColor = Color.White,
+                        contentColor = orangeColor,
+                        indicator = { positions ->
+                            TabRowDefaults.SecondaryIndicator(
+                                modifier = Modifier.tabIndicatorOffset(positions[selectedIdx]),
+                                color = orangeColor,
+                                height = 3.dp
+                            )
+                        }
+                    ) {
+                        state.tabs.forEach { tab ->
+                            Tab(
+                                selected = state.selectedTab == tab,
+                                onClick = { onEvent(CommunityEvent.TabSelected(tab)) },
+                                text = {
+                                    Text(
+                                        text = tab,
+                                        fontWeight = if (state.selectedTab == tab) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (state.selectedTab == tab) orangeColor else Color.Gray
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // 仅在广场模式展示排序行
+                if (!state.isSearchMode && state.selectedTab == "广场") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.White)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = sort,
+                            text = "排序规则",
                             fontSize = 12.sp,
-                            color = if (state.selectedSort == sort) orangeColor else Color.Gray,
-                            fontWeight = if (state.selectedSort == sort) FontWeight.Bold else FontWeight.Normal,
-                            modifier = Modifier
-                                .clickable { onEvent(CommunityEvent.SortSelected(sort)) }
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                            color = Color.Gray,
+                            modifier = Modifier.weight(1f)
                         )
+                        state.sortOptions.forEach { sort ->
+                            Text(
+                                text = sort,
+                                fontSize = 12.sp,
+                                color = if (state.selectedSort == sort) orangeColor else Color.Gray,
+                                fontWeight = if (state.selectedSort == sort) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier
+                                    .clickable { onEvent(CommunityEvent.SortSelected(sort)) }
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
                 HorizontalDivider(color = Color(0xFFF0F0F0))
@@ -186,15 +229,21 @@ fun CommunityScreen(
         },
         containerColor = Color.White
     ) { paddingValues ->
-
         if (state.isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = orangeColor)
+            }
+        } else if (state.posts.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
+                val emptyText = when {
+                    state.error != null -> state.error
+                    state.selectedTab == "关注" -> "你还没有关注任何美食作者，去广场看看吧~"
+                    else -> "暂无相关动态"
+                }
+                Text(text = emptyText, color = Color.Gray, fontSize = 14.sp)
             }
         } else {
             val listState = rememberLazyListState()
-
-            // 监听滚动到底部
             val shouldLoadMore by remember {
                 derivedStateOf {
                     val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()
@@ -222,11 +271,12 @@ fun CommunityScreen(
                         onLikeClick = { onEvent(CommunityEvent.ToggleLike(post.id)) },
                         onCommentClick = { onNavigateToPostDetail(post.id.toString()) },
                         onCardClick = { onNavigateToPostDetail(post.id.toString()) },
+                        onAuthorClick = onNavigateToUserSpace,
+                        onRecipeClick = onNavigateToRecipeDetail,
                         likeIds = state.likePostIds
                     )
                 }
 
-                // 加载更多指示器
                 if (state.isLoadingMore) {
                     item {
                         Box(

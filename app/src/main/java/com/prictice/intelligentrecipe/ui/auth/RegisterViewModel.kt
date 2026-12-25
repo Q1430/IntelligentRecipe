@@ -1,5 +1,6 @@
 package com.prictice.intelligentrecipe.ui.auth
 
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.prictice.intelligentrecipe.domain.use_case.RegisterUseCase
@@ -16,6 +17,10 @@ class RegisterViewModel @Inject constructor(
     private val registerUseCase: RegisterUseCase
 ) : ViewModel() {
 
+    companion object {
+        private val USERNAME_REGEX = Regex("^[a-zA-Z0-9_\\u4e00-\\u9fa5]+$")
+    }
+
     private val _state = MutableStateFlow(RegisterState())
     val state: StateFlow<RegisterState> = _state.asStateFlow()
 
@@ -29,8 +34,7 @@ class RegisterViewModel @Inject constructor(
                 _state.update { it.copy(password = event.password, error = null) }
             is RegisterEvent.TogglePasswordVisibility ->
                 _state.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
-            is RegisterEvent.RegisterClicked ->
-                register()
+            is RegisterEvent.RegisterClicked -> register()
             is RegisterEvent.ErrorDismissed ->
                 _state.update { it.copy(error = null) }
         }
@@ -38,26 +42,30 @@ class RegisterViewModel @Inject constructor(
 
     private fun register() {
         val s = _state.value
-        if (s.username.isBlank()) {
-            _state.update { it.copy(error = "用户名不能为空") }
+        val username = s.username.trim()
+        val email = s.email.trim()
+        val password = s.password
+
+        if (username.length !in 3..50) {
+            _state.update { it.copy(error = "用户名长度需为 3~50 个字符") }
             return
         }
-        if (s.email.isBlank()) {
-            _state.update { it.copy(error = "邮箱不能为空") }
+        if (!USERNAME_REGEX.matches(username)) {
+            _state.update { it.copy(error = "用户名仅支持字母、数字、下划线和中文") }
             return
         }
-        if (s.password.isBlank()) {
-            _state.update { it.copy(error = "密码不能为空") }
+        if (email.isBlank() || email.length > 100 || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            _state.update { it.copy(error = "请输入合法的邮箱地址") }
             return
         }
-        if (s.password.length < 6) {
-            _state.update { it.copy(error = "密码长度不能少于6位") }
+        if (password.length !in 8..64) {
+            _state.update { it.copy(error = "密码长度需为 8~64 位") }
             return
         }
 
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            val result = registerUseCase(username = s.username, password = s.password, email = s.email)
+            val result = registerUseCase(username = username, password = password, email = email)
             result.onSuccess {
                 _state.update { it.copy(isLoading = false, isRegisterSuccessful = true) }
             }.onFailure { e ->

@@ -1,33 +1,28 @@
 package com.prictice.intelligentrecipe.util
 
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 object TimeUtils {
-    fun getCurrentTime(): String {
-        val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        return sdf.format(Date())
-    }
+    private val shanghaiZone: ZoneId = ZoneId.of("Asia/Shanghai")
+    private val dateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+    private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
-    fun getCurrentDate(): String {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        return sdf.format(Date())
-    }
+    fun getCurrentTime(): String = LocalDateTime.now(shanghaiZone).format(dateTimeFormatter)
 
-    fun getCurrentTimestamp(): Long {
-        return System.currentTimeMillis()
-    }
+    fun getCurrentDate(): String = LocalDate.now(shanghaiZone).format(dateFormatter)
 
-    //把 时间字符串 → 时间戳（毫秒）
+    fun getCurrentTimestamp(): Long = System.currentTimeMillis()
+
     fun stringToLong(timeStr: String): Long {
         return try {
-            val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-            val date = sdf.parse(timeStr)
-            date?.time ?: 0L
-        } catch (e: Exception) {
+            val normalized = timeStr.replace("T", " ").take(19)
+            val ldt = LocalDateTime.parse(normalized, dateTimeFormatter)
+            ldt.atZone(shanghaiZone).toInstant().toEpochMilli()
+        } catch (_: Exception) {
             0L
         }
     }
-
 }

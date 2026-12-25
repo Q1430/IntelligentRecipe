@@ -24,10 +24,15 @@ import coil.compose.AsyncImage
 
 
 @Composable
-fun ImageThumbnailItem(uri:Uri,onRemove:() ->Unit) {
+fun ImageThumbnailItem(uri: Uri, onRemove: () -> Unit) {
+    ImageModelThumbnailItem(model = uri, onRemove = onRemove)
+}
+
+@Composable
+fun ImageModelThumbnailItem(model: Any, onRemove: () -> Unit) {
     Box(modifier = Modifier.size(90.dp)){
         AsyncImage(
-            model = uri,
+            model = model,
             contentDescription = "已选图片",
             contentScale = ContentScale.Crop,
             modifier = Modifier

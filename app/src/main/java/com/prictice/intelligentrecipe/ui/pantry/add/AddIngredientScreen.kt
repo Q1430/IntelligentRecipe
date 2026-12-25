@@ -120,9 +120,13 @@ fun AddIngredientScreen(
                 SelectedIngredientCard(
                     ingredient = state.selectedIngredient,
                     quantity = state.quantity,
+                    unit = state.unit,
+                    storageLocation = state.storageLocation,
                     expireDate = state.expireDate,
                     orangeColor = orangeColor,
                     onQuantityChange = { onEvent(AddIngredientEvent.QuantityChanged(it)) },
+                    onUnitChange = { onEvent(AddIngredientEvent.UnitChanged(it)) },
+                    onLocationChange = { onEvent(AddIngredientEvent.StorageLocationChanged(it)) },
                     onExpireDateChange = { onEvent(AddIngredientEvent.ExpireDateChanged(it)) },
                     onClear = { onEvent(AddIngredientEvent.ClearSelection) }
                 )
@@ -239,9 +243,13 @@ private fun IngredientPickerRow(
 private fun SelectedIngredientCard(
     ingredient: Ingredient,
     quantity: String,
+    unit: String,
+    storageLocation: String,
     expireDate: String,
     orangeColor: Color,
     onQuantityChange: (String) -> Unit,
+    onUnitChange: (String) -> Unit,
+    onLocationChange: (String) -> Unit,
     onExpireDateChange: (String) -> Unit,
     onClear: () -> Unit
 ) {
@@ -254,8 +262,10 @@ private fun SelectedIngredientCard(
             confirmButton = {
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                        onExpireDateChange(sdf.format(millis))
+                        val date = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneId.of("Asia/Shanghai"))
+                            .toLocalDate()
+                        onExpireDateChange(date.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE))
                     }
                     showDatePicker = false
                 }) {
@@ -277,12 +287,12 @@ private fun SelectedIngredientCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xFFFFF3E0))
-            .padding(16.dp)
+            .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(42.dp)
                     .clip(CircleShape)
                     .background(Color.White),
                 contentAlignment = Alignment.Center
@@ -291,12 +301,12 @@ private fun SelectedIngredientCard(
                     model = ingredient.imageUrl?.ifEmpty { " " },
                     contentDescription = ingredient.name,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(32.dp).clip(CircleShape)
+                    modifier = Modifier.size(30.dp).clip(CircleShape)
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(ingredient.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(ingredient.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                 Text(ingredient.category, fontSize = 12.sp, color = Color.Gray)
             }
             IconButton(onClick = onClear) {
@@ -304,19 +314,58 @@ private fun SelectedIngredientCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        OutlinedTextField(
-            value = quantity,
-            onValueChange = onQuantityChange,
-            label = { Text("数量（如 500g、2 个）") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = orangeColor,
-                focusedLabelColor = orangeColor
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = quantity,
+                onValueChange = onQuantityChange,
+                label = { Text("数量（如 500）") },
+                singleLine = true,
+                modifier = Modifier.weight(1.3f),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = orangeColor,
+                    focusedLabelColor = orangeColor
+                )
             )
-        )
+            OutlinedTextField(
+                value = unit,
+                onValueChange = onUnitChange,
+                label = { Text("单位（g/个）") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = orangeColor,
+                    focusedLabelColor = orangeColor
+                )
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("存放区：", fontSize = 12.sp, color = Color(0xFF6D4C41))
+            listOf("FRIDGE" to "冷藏", "FREEZER" to "冷冻", "PANTRY" to "常温").forEach { (code, label) ->
+                val selected = storageLocation == code
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) orangeColor else Color.White)
+                        .clickable { onLocationChange(code) }
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 12.sp,
+                        color = if (selected) Color.White else Color.DarkGray,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 

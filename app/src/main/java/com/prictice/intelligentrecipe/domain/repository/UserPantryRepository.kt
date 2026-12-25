@@ -1,21 +1,38 @@
 package com.prictice.intelligentrecipe.domain.repository
 
-import com.prictice.intelligentrecipe.domain.model.Ingredient
-import com.prictice.intelligentrecipe.domain.model.Recipe
+import com.prictice.intelligentrecipe.domain.model.PantryBatchItem
+import com.prictice.intelligentrecipe.domain.model.PantryConsumeResult
 import com.prictice.intelligentrecipe.domain.model.UserPantry
 import kotlinx.coroutines.flow.Flow
 
 interface UserPantryRepository {
+    fun getMyPantry(storageLocation: String? = null): Flow<Result<List<UserPantry>>>
 
-    //获取当前用户冰箱里所有食材
-    fun getMyPantry():Flow<Result<List<UserPantry>>>
+    fun getExpiringPantry(days: Int = 3): Flow<Result<List<UserPantry>>>
 
-    //添加食材到冰箱
-    suspend fun addToPantry(ingredientId:Long, quantity:String, expiration:String):Result<Unit>
+    suspend fun addToPantry(
+        ingredientId: Long,
+        quantity: String,
+        expiration: String = "",
+        unit: String? = null,
+        storageLocation: String = "FRIDGE"
+    ): Result<Unit>
 
-    //从冰箱益处食材
-    suspend fun removeFromPantry(ingredientId: Long):Result<Unit>
+    suspend fun batchAddToPantry(items: List<PantryBatchItem>): Result<Int>
 
-//    //根据食材匹配食谱
-//    fun getSmartRecommendations():Flow<Result<List<Recipe>>>
+    suspend fun updatePantryItem(
+        id: Long,
+        quantity: String? = null,
+        unit: String? = null,
+        storageLocation: String? = null,
+        expiration: String? = null
+    ): Result<Unit>
+
+    suspend fun consumeByRecipe(recipeId: Long): Result<PantryConsumeResult>
+
+    suspend fun clearExpired(): Result<Int>
+
+    suspend fun removeFromPantry(id: Long): Result<Unit>
+
+    suspend fun removeByIngredientId(ingredientId: Long): Result<Unit>
 }

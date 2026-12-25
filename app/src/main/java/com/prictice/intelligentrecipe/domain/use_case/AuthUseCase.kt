@@ -12,7 +12,7 @@ class LoginUseCase @Inject constructor(private val repository: AuthRepository){
 
 class RegisterUseCase @Inject constructor(private val repository: AuthRepository){
     suspend operator fun invoke(username: String,password: String,email:String):Result<Unit> {
-        return repository.register(username,password,email)
+        return repository.register(username =  username,password = password,email = email)
     }
 }
 

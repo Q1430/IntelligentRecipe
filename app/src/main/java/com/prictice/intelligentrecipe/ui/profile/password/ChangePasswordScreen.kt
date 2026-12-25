@@ -60,10 +60,10 @@ fun ChangePasswordScreen(
     val orangeColor = Color(0xFFF28E2B)
     val context = LocalContext.current
 
-    //提交成功 -> 弹 Toast + 回退上一页（Token 不变，无需重登）
+    // 后端改密后会立即吊销全部历史令牌，必须提示并引导重新登录
     LaunchedEffect(state.isSuccess) {
         if (state.isSuccess) {
-            Toast.makeText(context, "密码修改成功", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "密码修改成功，请重新登录", Toast.LENGTH_SHORT).show()
             onChangeSuccess()
         }
     }

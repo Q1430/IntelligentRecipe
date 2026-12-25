@@ -1,17 +1,23 @@
 package com.prictice.intelligentrecipe.ui.pantry.smart
 
-import com.prictice.intelligentrecipe.domain.model.Recipe
+import com.prictice.intelligentrecipe.domain.model.SmartRecipeRecommendation
 import com.prictice.intelligentrecipe.domain.model.UserPantry
 
 data class SmartMatchState(
-    //冰箱里的食材列表（用于显示选择面板）
     val pantryItems: List<UserPantry> = emptyList(),
-    //用户当前选中的食材ID集合，决定参与匹配的范围
     val selectedIngredientIds: Set<Long> = emptySet(),
-
-    //匹配出的菜谱
-    val recipes: List<Recipe> = emptyList(),
-
+    val recommendations: List<SmartRecipeRecommendation> = emptyList(),
+    // 智能厨房 2.0 过滤条件
+    val usePantry: Boolean = true,
+    val excludeAllergies: Boolean = true,
+    val selectedDifficulty: String? = null,
+    val maxCookingTime: Int? = null,
+    // 分页与交互态
+    val currentPage: Int = 1,
+    val hasMore: Boolean = false,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val isLoadingMore: Boolean = false,
+    val importingRecipeId: Long? = null,
+    val error: String? = null,
+    val message: String? = null
 )

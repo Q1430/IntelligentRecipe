@@ -177,14 +177,20 @@ fun CreatePostScreen(
         topBar = {
             Column(modifier = Modifier.background(Color.White)) {
                 TopAppBar(
-                    title = { Text("发动态", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                    title = {
+                        Text(
+                            text = if (state.isEditMode) "编辑动态" else "发动态",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = Color.Black)
                         }
                     },
                     actions = {
-                        // 发布按钮
+                        // 发布/保存按钮
                         TextButton(
                             onClick = { onEvent(CreatePostEvent.Submit) },
                             enabled = !state.isLoading
@@ -197,7 +203,7 @@ fun CreatePostScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "发布",
+                                    text = if (state.isEditMode) "保存" else "发布",
                                     color = orangeColor,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold
@@ -317,20 +323,27 @@ fun CreatePostScreen(
 
                     HorizontalDivider(color = Color(0xFFEEEEEE))
 
-                    // 图片缩略图 + 加号
+                    // 图片缩略图（已有网络图 + 新选本地图） + 加号
+                    val totalImageCount = state.existingImageUrls.size + state.selectedImageUris.size
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        items(state.existingImageUrls, key = { "remote_$it" }) { url ->
+                            ImageModelThumbnailItem(
+                                model = url,
+                                onRemove = { onEvent(CreatePostEvent.ExistingImageRemoved(url)) }
+                            )
+                        }
                         items(state.selectedImageUris, key = { it.toString() }) { uri ->
                             ImageThumbnailItem(
                                 uri = uri,
                                 onRemove = { onEvent(CreatePostEvent.ImageRemoved(uri)) }
                             )
                         }
-                        if (state.selectedImageUris.size < 9) {
+                        if (totalImageCount < 9) {
                             item {
                                 AddImageButton(
                                     onClick = {

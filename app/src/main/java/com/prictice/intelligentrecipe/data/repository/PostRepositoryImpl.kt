@@ -1,9 +1,15 @@
 package com.prictice.intelligentrecipe.data.repository
 
 import com.prictice.intelligentrecipe.data.mapper.toDomain
-import com.prictice.intelligentrecipe.data.remote.api.ApiService
+import com.prictice.intelligentrecipe.data.remote.api.InteractionApi
+import com.prictice.intelligentrecipe.data.remote.api.PostApi
+import com.prictice.intelligentrecipe.data.remote.common.safeApiCall
+import com.prictice.intelligentrecipe.data.remote.common.safeUnitApiCall
 import com.prictice.intelligentrecipe.data.remote.dto.CreatePostRequest
+import com.prictice.intelligentrecipe.data.remote.dto.PageResponse
+import com.prictice.intelligentrecipe.data.remote.dto.PostDto
 import com.prictice.intelligentrecipe.data.remote.dto.UpdatePostRequest
+import com.prictice.intelligentrecipe.domain.model.PagedData
 import com.prictice.intelligentrecipe.domain.model.Post
 import com.prictice.intelligentrecipe.domain.repository.PostRepository
 import kotlinx.coroutines.flow.Flow
@@ -11,7 +17,8 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 class PostRepositoryImpl @Inject constructor(
-    private val apiService: ApiService
+    private val postApi: PostApi,
+    private val interactionApi: InteractionApi
 ) : PostRepository {
 
     override suspend fun createPost(
@@ -20,8 +27,8 @@ class PostRepositoryImpl @Inject constructor(
         relatedRecipeId: Long?,
         imageUrls: List<String>
     ): Result<Unit> {
-        return try {
-            apiService.createPost(
+        return safeUnitApiCall {
+            postApi.createPost(
                 CreatePostRequest(
                     title = title,
                     content = content,
@@ -29,19 +36,22 @@ class PostRepositoryImpl @Inject constructor(
                     imageUrls = imageUrls.ifEmpty { null }
                 )
             )
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
         }
     }
 
-    override suspend fun getPosts(page: Int, size: Int, sortBy: String): Flow<Result<List<Post>>> = flow {
-        try {
-            val response = apiService.getPosts(page, size, sortBy)
-            emit(Result.success(response.items.map { it.toDomain() }))
-        } catch (e: Exception) {
-            emit(Result.failure(e))
-        }
+    override suspend fun getPosts(
+        page: Int,
+        size: Int,
+        sortBy: String
+    ): Flow<Result<PagedData<Post>>> = flow {
+        emit(safeApiCall { postApi.getPosts(page, size, sortBy) }.map { it.toPagedDomain() })
+    }
+
+    override suspend fun getFollowingPosts(
+        page: Int,
+        size: Int
+    ): Flow<Result<PagedData<Post>>> = flow {
+        emit(safeApiCall { postApi.getFollowingPosts(page, size) }.map { it.toPagedDomain() })
     }
 
     override suspend fun updatePost(
@@ -51,8 +61,8 @@ class PostRepositoryImpl @Inject constructor(
         relatedRecipeId: Long?,
         imageUrls: List<String>
     ): Result<Unit> {
-        return try {
-            apiService.updatePost(
+        return safeUnitApiCall {
+            postApi.updatePost(
                 id = postId,
                 request = UpdatePostRequest(
                     title = title,
@@ -61,63 +71,47 @@ class PostRepositoryImpl @Inject constructor(
                     imageUrls = imageUrls.ifEmpty { null }
                 )
             )
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
         }
     }
 
     override suspend fun deletePost(postId: Long): Result<Unit> {
-        return try {
-            apiService.deletePost(postId)
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        return safeUnitApiCall { postApi.deletePost(postId) }
     }
 
-    override suspend fun searchPost(keyword: String, page: Int, size: Int): Flow<Result<List<Post>>> = flow {
-        try {
-            val response = apiService.searchPost(keyword = keyword, page = page, size = size)
-            emit(Result.success(response.items.map { it.toDomain() }))
-        } catch (e: Exception) {
-            emit(Result.failure(e))
-        }
+    override suspend fun searchPost(
+        keyword: String,
+        page: Int,
+        size: Int
+    ): Flow<Result<PagedData<Post>>> = flow {
+        emit(
+            safeApiCall { postApi.searchPost(keyword = keyword, page = page, size = size) }
+                .map { it.toPagedDomain() }
+        )
     }
 
-    override suspend fun myPost(page: Int, size: Int): Flow<Result<List<Post>>> = flow {
-        try {
-            val response = apiService.myPosts(page, size)
-            emit(Result.success(response.items.map { it.toDomain() }))
-        } catch (e: Exception) {
-            emit(Result.failure(e))
-        }
+    override suspend fun myPost(page: Int, size: Int): Flow<Result<PagedData<Post>>> = flow {
+        emit(safeApiCall { postApi.myPosts(page, size) }.map { it.toPagedDomain() })
     }
 
-    override suspend fun toggleLikePost(postId: Long): Flow<Result<Boolean>> = flow{
-        try {
-            val response =  apiService.toggleLike(postId)
-            emit(Result.success(response.isLiked))
-        } catch (e: Exception) {
-            emit(Result.failure(e))
-        }
+    override suspend fun toggleLikePost(postId: Long): Flow<Result<Boolean>> = flow {
+        emit(safeApiCall { interactionApi.togglePostLike(postId) }.map { it.isLiked })
     }
 
     override suspend fun checkPostIsLiked(postId: Long): Flow<Result<Boolean>> = flow {
-        try {
-            val response = apiService.checkIsLiked(postId)
-            emit(Result.success(response.isLiked))
-        } catch (e: Exception) {
-            emit(Result.failure(e))
-        }
+        emit(safeApiCall { interactionApi.checkPostIsLiked(postId) }.map { it.isLiked })
     }
 
-    override suspend fun getPostById(postId: Long): Flow<Result<Post>>  = flow{
-        try {
-            val dto = apiService.getPostById(postId)
-            emit(Result.success(dto.toDomain()))
-        }catch (e: Exception) {
-            emit(Result.failure(e))
-        }
+    override suspend fun getPostById(postId: Long): Flow<Result<Post>> = flow {
+        emit(safeApiCall { postApi.getPostById(postId) }.map { it.toDomain() })
+    }
+
+    private fun PageResponse<PostDto>.toPagedDomain(): PagedData<Post> {
+        return PagedData(
+            items = items.map { it.toDomain() },
+            total = total,
+            pageNum = pageNum,
+            pageSize = pageSize,
+            pages = pages
+        )
     }
 }

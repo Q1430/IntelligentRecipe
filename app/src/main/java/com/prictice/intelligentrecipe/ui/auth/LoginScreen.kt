@@ -170,6 +170,11 @@ fun LoginScreen(
                 Text("没有账号？点击注册", color = Color(0xFF4CAF50))
             }
 
+            // 7. 游客模式入口（后端已开放菜谱与社区公开接口）
+            TextButton(onClick = onNavigateToHome) {
+                Text("暂不登录，先逛逛", color = Color.Gray, fontSize = 13.sp)
+            }
+
         }
     }
 }

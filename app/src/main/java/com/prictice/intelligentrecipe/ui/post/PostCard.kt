@@ -15,8 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.ThumbUp
@@ -40,7 +39,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.prictice.intelligentrecipe.domain.model.Post
 
-// 解析内容中的 #...# hashtag，渲染为指定颜色加粗，其余为普通样式
 internal fun buildHashtagText(content: String, hashtagColor: Color) = buildAnnotatedString {
     val regex = Regex("#[^#\\s]+#?")
     var lastIndex = 0
@@ -62,7 +60,9 @@ fun PostCard(
     onLikeClick: () -> Unit,
     onCommentClick: () -> Unit,
     likeIds: Set<Long>,
-    onCardClick: () -> Unit = {},   // 点击整张卡片跳转详情，默认空操作（兼容 ProfileScreen）
+    onCardClick: () -> Unit = {},
+    onAuthorClick: (Long) -> Unit = {},
+    onRecipeClick: (Long) -> Unit = {}
 ) {
     val orangeColor = Color(0xFFF28E2B)
 
@@ -73,10 +73,15 @@ fun PostCard(
             .background(Color.White)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        // 头部：头像 + 昵称/时间列 + 展开图标
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // 头部：点击头像或昵称可进入作者公开主页
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable(enabled = post.authorId != null) {
+                post.authorId?.let { onAuthorClick(it) }
+            }
+        ) {
             AsyncImage(
-                model = post.authorAvatar.ifEmpty { "" },
+                model = post.authorAvatar.ifEmpty { null },
                 contentDescription = "头像",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -90,62 +95,103 @@ fun PostCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(post.createdAt, fontSize = 12.sp, color = Color.Gray)
             }
-            Icon(
-                imageVector = Icons.Default.ExpandMore,
-                contentDescription = "更多",
-                tint = Color(0xFFBBBBBB),
-                modifier = Modifier.size(20.dp)
-            )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // 正文：hashtag 高亮，最多 6 行
+        if (post.title.isNotBlank() && post.title != "无标题") {
+            Text(
+                text = post.title,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+
+        // 正文
         Text(
             text = buildHashtagText(post.content, orangeColor),
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-            maxLines = 6,
+            fontSize = 14.sp,
+            lineHeight = 21.sp,
+            maxLines = 5,
             overflow = TextOverflow.Ellipsis,
             color = Color(0xFF333333)
         )
 
-        // 图片区：社区广场最多显示前 3 张，超出部分以 "+N" 角标标记
+        // 图片区
         if (post.imageUrls.isNotEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
             PostImageGrid(imageUrls = post.imageUrls, maxDisplay = 3)
         }
 
+        // 关联参考菜谱条（跟做交作业）
+        if (post.relatedRecipeId != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFFFFF8F0))
+                    .clickable { onRecipeClick(post.relatedRecipeId) }
+                    .padding(horizontal = 10.dp, vertical = 7.dp)
+            ) {
+                if (!post.relatedRecipeCover.isNullOrBlank()) {
+                    AsyncImage(
+                        model = post.relatedRecipeCover,
+                        contentDescription = post.relatedRecipeTitle,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.RestaurantMenu,
+                        contentDescription = null,
+                        tint = orangeColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "参考菜谱：${post.relatedRecipeTitle ?: "#${post.relatedRecipeId}"}",
+                    fontSize = 12.sp,
+                    color = orangeColor,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(12.dp))
 
-        // 底部互动区：点赞数、评论/浏览数、分享（左对齐）
+        // 底部互动区：点赞 / 评论 / 浏览
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             ActionItem(
-                icon = if (post.isLiked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
-                tint = if (post.isLiked) orangeColor else Color(0xFF999999),
+                icon = if (post.isLiked || likeIds.contains(post.id)) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                tint = if (post.isLiked || likeIds.contains(post.id)) orangeColor else Color(0xFF999999),
                 count = post.likeCount,
                 onClick = onLikeClick
+            )
+            ActionItem(
+                icon = Icons.Default.ChatBubbleOutline,
+                tint = Color(0xFF999999),
+                count = post.commentCount,
+                onClick = onCommentClick
             )
             ActionItem(
                 icon = Icons.Default.Visibility,
                 tint = Color(0xFF999999),
                 count = post.viewCount,
-                onClick = onCommentClick
-            )
-            ActionItem(
-                icon = Icons.Default.ChatBubbleOutline,
-                tint = Color(0xFF999999),
-                count = post.likeCount,
-                onClick = {}
-            )
-            ActionItem(
-                icon = Icons.Default.Share,
-                tint = Color(0xFF999999),
-                count = null,
-                onClick = {}
+                onClick = onCardClick
             )
         }
     }

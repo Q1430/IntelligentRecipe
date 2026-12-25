@@ -4,24 +4,29 @@ import com.prictice.intelligentrecipe.data.remote.dto.CommentDto
 import com.prictice.intelligentrecipe.domain.model.Comment
 import com.prictice.intelligentrecipe.domain.model.CommentTarget
 
-fun CommentDto.toDomain():Comment{
-    val formattedDate = this.createdAt?.substringBefore("T")?:"2000-1-1"
+fun CommentDto.toDomain(fallbackTarget: CommentTarget? = null): Comment {
+    val formattedDate = this.createdAt?.substringBefore("T") ?: "刚刚"
 
-    val target = when{
+    val target = when {
         this.recipeId != null -> CommentTarget.RecipeTarget(this.recipeId)
         this.postId != null -> CommentTarget.PostTarget(this.postId)
-        else ->{
-            //如果后端数据异常可以抛出异常或给一个默认值让Data层解决
-            CommentTarget.PostTarget(99999)
-        }
+        fallbackTarget != null -> fallbackTarget
+        else -> CommentTarget.PostTarget(0L)
     }
+
     return Comment(
         id = this.id,
-        userId = this.userId ?: 0,
-        authorAvatar = authorDto?.avatarUrl ?: "",
+        userId = this.userId ?: this.authorDto?.id ?: 0L,
+        authorAvatar = this.authorDto?.avatarUrl ?: "",
         content = this.content ?: "",
         createdAt = formattedDate,
         target = target,
-        authorName   = this.authorDto?.nickname ?: this.authorDto?.username ?: "匿名"
+        authorName = this.authorDto?.nickname ?: this.authorDto?.username ?: "匿名",
+        parentId = this.parentId,
+        rootId = this.rootId,
+        likeCount = this.likeCount ?: 0,
+        isLiked = this.isLiked ?: false,
+        replyToUserName = this.replyToUser?.nickname ?: this.replyToUser?.username,
+        replies = this.replies?.map { it.toDomain(target) } ?: emptyList()
     )
 }

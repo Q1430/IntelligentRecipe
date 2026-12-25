@@ -1,6 +1,7 @@
 package com.prictice.intelligentrecipe.ui.post
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.prictice.intelligentrecipe.ui.common.FullscreenImageViewerDialog
 
 /**
  * 自适应图片网格：
@@ -29,16 +35,27 @@ import coil.compose.AsyncImage
  *   2 张 → 两列正方形
  *   3+ 张 → 三列正方形，多行自动延伸
  *
- * @param imageUrls  全部图片 URL
- * @param maxDisplay 最多展示几张；超出的数量以 "+N" 角标显示在最后一格，默认全部展示
+ * @param imageUrls     全部图片 URL
+ * @param maxDisplay    最多展示几张；超出的数量以 "+N" 角标显示在最后一格，默认全部展示
+ * @param enablePreview 是否支持点击图片全屏缩放预览（帖子详情页开启，列表卡片默认关闭以免拦截卡片点击）
  */
 @Composable
 fun PostImageGrid(
     imageUrls: List<String>,
     maxDisplay: Int = imageUrls.size,
+    enablePreview: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (imageUrls.isEmpty()) return
+
+    var previewIndex by remember { mutableStateOf<Int?>(null) }
+    previewIndex?.let { startIdx ->
+        FullscreenImageViewerDialog(
+            imageUrls = imageUrls,
+            initialIndex = startIdx,
+            onDismiss = { previewIndex = null }
+        )
+    }
 
     val displayUrls = imageUrls.take(maxDisplay)
     val remaining = imageUrls.size - displayUrls.size
@@ -53,6 +70,9 @@ fun PostImageGrid(
                 .fillMaxWidth()
                 .height(200.dp)
                 .clip(RoundedCornerShape(8.dp))
+                .then(
+                    if (enablePreview) Modifier.clickable { previewIndex = 0 } else Modifier
+                )
         )
         return
     }
@@ -71,12 +91,16 @@ fun PostImageGrid(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 rowItems.forEachIndexed { colIdx, url ->
+                    val globalIndex = rowIdx * columns + colIdx
                     val isLastCell = rowIdx == rows.lastIndex && colIdx == rowItems.lastIndex
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(6.dp))
+                            .then(
+                                if (enablePreview) Modifier.clickable { previewIndex = globalIndex } else Modifier
+                            )
                     ) {
                         AsyncImage(
                             model = url,

@@ -3,9 +3,45 @@ package com.prictice.intelligentrecipe.data.remote.dto
 data class PantryDto(
     val id: Long,
     val quantity: String?,
-    val expireDate: String?, // 后端的 Date 通常会被 Gson 序列化为时间戳(Long)或时间字符串(String)，用 String 接收最稳妥
+    val unit: String? = null,
+    val storageLocation: String? = null,
+    val expireDate: String? = null,
+    val daysToExpire: Int? = null,
+    val expiryStatus: String? = null,
     val ingredientId: Long,
-    val ingredientName: String?,
-    val ingredientImage: String?,
-    val ingredientCategory: String?
+    val ingredientName: String? = null,
+    val ingredientImage: String? = null,
+    val ingredientCategory: String? = null
+)
+
+data class PantryUpsertRequest(
+    val ingredientId: Long,
+    val quantity: String,
+    val unit: String? = null,
+    val storageLocation: String? = "FRIDGE",
+    val expiration: String? = null
+)
+
+data class PantryBatchRequest(
+    val items: List<PantryUpsertRequest>
+)
+
+data class PantryBatchResponse(
+    val savedCount: Int = 0
+)
+
+data class PantryUpdateRequest(
+    val quantity: String? = null,
+    val unit: String? = null,
+    val storageLocation: String? = null,
+    val expiration: String? = null
+)
+
+data class PantryConsumeResponse(
+    val consumedCount: Int = 0,
+    val consumedIngredients: List<String> = emptyList()
+)
+
+data class DeletedCountResponse(
+    val deletedCount: Int = 0
 )

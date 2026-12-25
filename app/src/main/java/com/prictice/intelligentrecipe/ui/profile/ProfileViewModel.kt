@@ -2,8 +2,12 @@ package com.prictice.intelligentrecipe.ui.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.prictice.intelligentrecipe.domain.use_case.CheckIsAdminUseCase
+import com.prictice.intelligentrecipe.domain.use_case.DeleteRecipeUseCase
 import com.prictice.intelligentrecipe.domain.use_case.GetFavoritesUseCase
 import com.prictice.intelligentrecipe.domain.use_case.GetMyPostUseCase
+import com.prictice.intelligentrecipe.domain.use_case.GetMyRecipesUseCase
+import com.prictice.intelligentrecipe.domain.use_case.GetUnreadNotificationCountUseCase
 import com.prictice.intelligentrecipe.domain.use_case.GetUserProfileUseCase
 import com.prictice.intelligentrecipe.domain.use_case.LoginOutUseCase
 import com.prictice.intelligentrecipe.domain.use_case.ToggleFavoriteUseCase
@@ -18,10 +22,14 @@ import javax.inject.Inject
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val getUserProfileUseCase: GetUserProfileUseCase,
+    private val getMyRecipesUseCase: GetMyRecipesUseCase,
+    private val deleteRecipeUseCase: DeleteRecipeUseCase,
     private val getFavoritesUseCase: GetFavoritesUseCase,
     private val getMyPostUseCase: GetMyPostUseCase,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
-    private val loginOutUseCase: LoginOutUseCase
+    private val loginOutUseCase: LoginOutUseCase,
+    private val getUnreadNotificationCountUseCase: GetUnreadNotificationCountUseCase,
+    private val checkIsAdminUseCase: CheckIsAdminUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ProfileState())
@@ -41,8 +49,10 @@ class ProfileViewModel @Inject constructor(
             is ProfileEvent.RefreshProfile -> {
                 _state.update {
                     it.copy(
+                        currentRecipesPage = 1,
                         currentPostsPage = 1,
                         currentFavoritesPage = 1,
+                        hasMoreRecipes = true,
                         hasMorePosts = true,
                         hasMoreFavorites = true
                     )
@@ -51,28 +61,41 @@ class ProfileViewModel @Inject constructor(
                 loadTabContent(state.value.selectedTab)
             }
             is ProfileEvent.ToggleFavorite -> toggleFavorite(event.recipeId)
-
-            is ProfileEvent.ShowLogoutDialog ->
-                _state.update { it.copy(showLogoutDialog = true) }
-            is ProfileEvent.DismissLogoutDialog ->
-                _state.update { it.copy(showLogoutDialog = false) }
+            is ProfileEvent.RequestDeleteRecipe -> _state.update { it.copy(deletingRecipe = event.recipe) }
+            is ProfileEvent.DismissDeleteRecipeDialog -> _state.update { it.copy(deletingRecipe = null) }
+            is ProfileEvent.ConfirmDeleteRecipe -> confirmDeleteRecipe()
+            is ProfileEvent.ShowLogoutDialog -> _state.update { it.copy(showLogoutDialog = true) }
+            is ProfileEvent.DismissLogoutDialog -> _state.update { it.copy(showLogoutDialog = false) }
             is ProfileEvent.ConfirmLogout -> logout()
-
-            is ProfileEvent.DismissError ->
-                _state.update { it.copy(error = null) }
-
+            is ProfileEvent.DismissError -> _state.update { it.copy(error = null, message = null) }
+            is ProfileEvent.LoadMoreRecipes -> loadMoreRecipes()
             is ProfileEvent.LoadMorePosts -> loadMorePosts()
             is ProfileEvent.LoadMoreFavorites -> loadMoreFavorites()
         }
     }
 
+    private fun confirmDeleteRecipe() {
+        val target = _state.value.deletingRecipe ?: return
+        _state.update { it.copy(deletingRecipe = null) }
+        viewModelScope.launch {
+            val res = deleteRecipeUseCase(target.id)
+            res.onSuccess {
+                _state.update {
+                    it.copy(
+                        myRecipes = it.myRecipes.filterNot { r -> r.id == target.id },
+                        message = "菜谱「${target.title}」已删除"
+                    )
+                }
+            }.onFailure { e ->
+                _state.update { it.copy(error = e.message ?: "删除菜谱失败") }
+            }
+        }
+    }
+
     private fun toggleFavorite(recipeId: Long) {
         val recipeToRemove = _state.value.myFavorites.find { it.id == recipeId } ?: return
-
         _state.update { currentState ->
-            currentState.copy(
-                myFavorites = currentState.myFavorites.filter { it.id != recipeId }
-            )
+            currentState.copy(myFavorites = currentState.myFavorites.filter { it.id != recipeId })
         }
 
         viewModelScope.launch {
@@ -93,19 +116,34 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             when (selectedTab) {
-                "我的动态" -> {
-                    _state.update {
-                        it.copy(currentPostsPage = 1, hasMorePosts = true)
-                    }
-                    getMyPostUseCase(page = 1, size = 10).collect { result ->
-                        result.onSuccess { posts ->
+                "我的菜谱" -> {
+                    _state.update { it.copy(currentRecipesPage = 1, hasMoreRecipes = true) }
+                    getMyRecipesUseCase(page = 1, size = 10).collect { result ->
+                        result.onSuccess { paged ->
                             _state.update {
                                 it.copy(
-                                    myPosts = posts,
-                                    postsCount = posts.size.toString(),
+                                    myRecipes = paged.items,
                                     isLoading = false,
-                                    currentPostsPage = 1,
-                                    hasMorePosts = posts.size >= 10
+                                    currentRecipesPage = paged.pageNum,
+                                    hasMoreRecipes = paged.hasMore
+                                )
+                            }
+                        }.onFailure { e ->
+                            _state.update { it.copy(isLoading = false, error = e.message) }
+                        }
+                    }
+                }
+                "我的动态" -> {
+                    _state.update { it.copy(currentPostsPage = 1, hasMorePosts = true) }
+                    getMyPostUseCase(page = 1, size = 10).collect { result ->
+                        result.onSuccess { paged ->
+                            _state.update {
+                                it.copy(
+                                    myPosts = paged.items,
+                                    postsCount = paged.total.toString(),
+                                    isLoading = false,
+                                    currentPostsPage = paged.pageNum,
+                                    hasMorePosts = paged.hasMore
                                 )
                             }
                         }.onFailure { e ->
@@ -114,17 +152,15 @@ class ProfileViewModel @Inject constructor(
                     }
                 }
                 "我的收藏" -> {
-                    _state.update {
-                        it.copy(currentFavoritesPage = 1, hasMoreFavorites = true)
-                    }
+                    _state.update { it.copy(currentFavoritesPage = 1, hasMoreFavorites = true) }
                     getFavoritesUseCase(page = 1, size = 10).collect { result ->
-                        result.onSuccess { favorites ->
+                        result.onSuccess { paged ->
                             _state.update {
                                 it.copy(
-                                    myFavorites = favorites,
+                                    myFavorites = paged.items,
                                     isLoading = false,
-                                    currentFavoritesPage = 1,
-                                    hasMoreFavorites = favorites.size >= 10
+                                    currentFavoritesPage = paged.pageNum,
+                                    hasMoreFavorites = paged.hasMore
                                 )
                             }
                         }.onFailure { e ->
@@ -136,60 +172,68 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    private fun loadMorePosts() {
-        if (_state.value.isLoadingMore || !_state.value.hasMorePosts || _state.value.isLoading) {
-            return
-        }
-
+    private fun loadMoreRecipes() {
+        if (_state.value.isLoadingMore || !_state.value.hasMoreRecipes || _state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoadingMore = true) }
-
-            val nextPage = _state.value.currentPostsPage + 1
-
-            getMyPostUseCase(page = nextPage, size = 10).collect { result ->
-                result.onSuccess { newPosts ->
+            val nextPage = _state.value.currentRecipesPage + 1
+            getMyRecipesUseCase(page = nextPage, size = 10).collect { result ->
+                result.onSuccess { paged ->
                     _state.update {
                         it.copy(
-                            myPosts = it.myPosts + newPosts,
-                            currentPostsPage = nextPage,
+                            myRecipes = it.myRecipes + paged.items,
+                            currentRecipesPage = paged.pageNum,
                             isLoadingMore = false,
-                            hasMorePosts = newPosts.size >= 10,
-                            postsCount = (it.myPosts.size + newPosts.size).toString()
+                            hasMoreRecipes = paged.hasMore
                         )
                     }
                 }.onFailure { e ->
+                    _state.update { it.copy(isLoadingMore = false, error = e.message ?: "加载更多菜谱失败") }
+                }
+            }
+        }
+    }
+
+    private fun loadMorePosts() {
+        if (_state.value.isLoadingMore || !_state.value.hasMorePosts || _state.value.isLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(isLoadingMore = true) }
+            val nextPage = _state.value.currentPostsPage + 1
+            getMyPostUseCase(page = nextPage, size = 10).collect { result ->
+                result.onSuccess { paged ->
                     _state.update {
-                        it.copy(isLoadingMore = false, error = e.message ?: "加载更多动态失败")
+                        it.copy(
+                            myPosts = it.myPosts + paged.items,
+                            currentPostsPage = paged.pageNum,
+                            isLoadingMore = false,
+                            hasMorePosts = paged.hasMore,
+                            postsCount = paged.total.toString()
+                        )
                     }
+                }.onFailure { e ->
+                    _state.update { it.copy(isLoadingMore = false, error = e.message ?: "加载更多动态失败") }
                 }
             }
         }
     }
 
     private fun loadMoreFavorites() {
-        if (_state.value.isLoadingMore || !_state.value.hasMoreFavorites || _state.value.isLoading) {
-            return
-        }
-
+        if (_state.value.isLoadingMore || !_state.value.hasMoreFavorites || _state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoadingMore = true) }
-
             val nextPage = _state.value.currentFavoritesPage + 1
-
             getFavoritesUseCase(page = nextPage, size = 10).collect { result ->
-                result.onSuccess { newFavorites ->
+                result.onSuccess { paged ->
                     _state.update {
                         it.copy(
-                            myFavorites = it.myFavorites + newFavorites,
-                            currentFavoritesPage = nextPage,
+                            myFavorites = it.myFavorites + paged.items,
+                            currentFavoritesPage = paged.pageNum,
                             isLoadingMore = false,
-                            hasMoreFavorites = newFavorites.size >= 10
+                            hasMoreFavorites = paged.hasMore
                         )
                     }
                 }.onFailure { e ->
-                    _state.update {
-                        it.copy(isLoadingMore = false, error = e.message ?: "加载更多收藏失败")
-                    }
+                    _state.update { it.copy(isLoadingMore = false, error = e.message ?: "加载更多收藏失败") }
                 }
             }
         }
@@ -198,13 +242,26 @@ class ProfileViewModel @Inject constructor(
     private fun loadProfileData() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-
             getUserProfileUseCase().collect { result ->
                 result.onSuccess { profile ->
-                    _state.update { it.copy(profile = profile, isLoading = false) }
+                    val isAdmin = checkIsAdminUseCase(profile.role)
+                    _state.update {
+                        it.copy(
+                            profile = profile,
+                            followingCount = profile.followingCount.toString(),
+                            followersCount = profile.followerCount.toString(),
+                            isAdmin = isAdmin,
+                            isLoading = false
+                        )
+                    }
                 }.onFailure { e ->
-                    _state.update { it.copy(isLoading = false, error = e.message) }
+                    _state.update { it.copy(isLoading = false, isAdmin = false, error = e.message) }
                 }
+            }
+        }
+        viewModelScope.launch {
+            getUnreadNotificationCountUseCase().onSuccess { count ->
+                _state.update { it.copy(unreadNotificationCount = count) }
             }
         }
     }
@@ -212,12 +269,7 @@ class ProfileViewModel @Inject constructor(
     private fun logout() {
         viewModelScope.launch {
             loginOutUseCase()
-            _state.update {
-                it.copy(
-                    showLogoutDialog = false,
-                    isLoggedOut = true
-                )
-            }
+            _state.update { it.copy(showLogoutDialog = false, isAdmin = false, isLoggedOut = true) }
         }
     }
 }

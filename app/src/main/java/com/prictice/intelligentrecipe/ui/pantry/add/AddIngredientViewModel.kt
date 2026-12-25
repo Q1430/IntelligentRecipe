@@ -32,7 +32,6 @@ class AddIngredientViewModel @Inject constructor(
     val state: StateFlow<AddIngredientState> = _state.asStateFlow()
 
     init {
-        loadAllIngredients()
         setupSearchPipeline()
     }
 
@@ -42,16 +41,30 @@ class AddIngredientViewModel @Inject constructor(
                 _state.update { it.copy(searchQuery = event.query) }
             }
             is AddIngredientEvent.IngredientSelected -> {
-                _state.update { it.copy(selectedIngredient = event.ingredient) }
+                _state.update { it.copy(selectedIngredient = event.ingredient, error = null) }
             }
             is AddIngredientEvent.QuantityChanged -> {
-                _state.update { it.copy(quantity = event.quantity) }
+                _state.update { it.copy(quantity = event.quantity, error = null) }
+            }
+            is AddIngredientEvent.UnitChanged -> {
+                _state.update { it.copy(unit = event.unit) }
+            }
+            is AddIngredientEvent.StorageLocationChanged -> {
+                _state.update { it.copy(storageLocation = event.location) }
             }
             is AddIngredientEvent.ExpireDateChanged -> {
                 _state.update { it.copy(expireDate = event.date) }
             }
             is AddIngredientEvent.ClearSelection -> {
-                _state.update { it.copy(selectedIngredient = null, quantity = "", expireDate = "") }
+                _state.update {
+                    it.copy(
+                        selectedIngredient = null,
+                        quantity = "",
+                        unit = "",
+                        storageLocation = "FRIDGE",
+                        expireDate = ""
+                    )
+                }
             }
             is AddIngredientEvent.Submit -> submit()
         }
@@ -59,13 +72,16 @@ class AddIngredientViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private fun setupSearchPipeline() {
-        //监听 searchQuery 变化，输入文字时防抖 300ms
         _state.map { it.searchQuery }
             .distinctUntilChanged()
             .debounce { query -> if (query.isNotEmpty()) 300L else 0L }
             .flatMapLatest { query ->
                 _state.update { it.copy(isLoading = true, error = null) }
-                searchIngredientsUseCase(query.ifBlank { null })
+                if (query.isBlank()) {
+                    getAllIngredientsUseCase()
+                } else {
+                    searchIngredientsUseCase(query.trim())
+                }
             }
             .onEach { result ->
                 result.onSuccess { ingredients ->
@@ -77,17 +93,6 @@ class AddIngredientViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
-    }
-
-    //首次进入页面时加载全部食材，避免列表空白
-    private fun loadAllIngredients() {
-        viewModelScope.launch {
-            getAllIngredientsUseCase().collect { result ->
-                result.onSuccess { ingredients ->
-                    _state.update { it.copy(ingredients = ingredients) }
-                }.onFailure { /* 静默失败，搜索时会再次拉取 */ }
-            }
-        }
     }
 
     private fun submit() {
@@ -105,8 +110,10 @@ class AddIngredientViewModel @Inject constructor(
             _state.update { it.copy(isSubmitting = true, error = null) }
             val result = addToPantryUseCase(
                 ingredientId = ingredient.id,
-                quantity = current.quantity,
-                expiration = current.expireDate
+                quantity = current.quantity.trim(),
+                expiration = current.expireDate.trim(),
+                unit = current.unit.trim().ifBlank { null },
+                storageLocation = current.storageLocation
             )
             result.onSuccess {
                 _state.update { it.copy(isSubmitting = false, submitSuccess = true) }
